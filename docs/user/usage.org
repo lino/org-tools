@@ -536,6 +536,46 @@ evaluation and TODO transitions are not touched.
 org query why-blocked id:5d0e1c1a --workspace ~/org/ --format json
 #+end_src
 
+** Dependency Health (=org query dep-health=)
+
+Audit =:BLOCKER:= and =:TRIGGER:= health across a whole workspace without
+modifying any Org file. Every =.org= file under the workspace takes part in
+resolution, so a reference to an entry in another directory resolves normally.
+
+#+begin_src sh
+org query dep-health [PATHS...] --workspace <DIR> [--check-reciprocal] [--format human|json|locator]
+#+end_src
+
+| Option               | Description                                                                       |
+|----------------------+-----------------------------------------------------------------------------------|
+| =[PATHS...]=         | Limit reported findings to these files or directories; resolution is unchanged    |
+| =--workspace DIR=    | Workspace root (default: =ORG_TOOLS_WORKSPACE= or the discovered project root)    |
+| =--check-reciprocal= | Also report blockers whose target lacks a =:TRIGGER:= back (alias =--reciprocal=) |
+| =--format human=     | One finding per line plus a summary (default)                                     |
+| =--format json=      | Structured result validated by =org schema dep-health=                            |
+| =--format locator=   | Distinct locators of the findings, one per line                                   |
+
+Each finding carries the property, file, line, and locator of the entry holding
+the problem:
+
+| Kind                     | Meaning                                                                 |
+|--------------------------+-------------------------------------------------------------------------|
+| =dangling-reference=     | An =ids(...)= value matches no entry or file node in the workspace      |
+| =ambiguous-reference=    | An =ids(...)= value matches several entries                             |
+| =duplicate-id=           | An =:ID:= is declared more than once (one finding per declaration)      |
+| =cycle=                  | =:BLOCKER:= edges loop, regardless of TODO state (one finding per loop) |
+| =unsupported-expression= | Malformed expression, or one that needs Emacs (=relatives=, variables)  |
+| =missing-reciprocal=     | Only with =--check-reciprocal=: the blocker has no =:TRIGGER:= back     |
+
+The command exits =0= when no findings exist, =1= when findings are reported,
+and =2= when the workspace or a report path is invalid. A cycle is reported when
+any member lies inside the report scope. Fixing problems is left to the user.
+
+#+begin_src sh
+org query dep-health --workspace ~/org/ --check-reciprocal --format json
+org query dep-health ~/org/projects/ --workspace ~/org/
+#+end_src
+
 ** Stuck Projects (=org query stuck=)
 
 Show "stuck projects" — entries that have TODO children but none of them are
@@ -1458,6 +1498,7 @@ org schema <NAME> [--output <PATH>]
 | =show=         |                          | =org show --format json=              |
 | =blocked=      |                          | =org query blocked --format json=     |
 | =why-blocked=  | =org-why-blocked-output= | =org query why-blocked --format json= |
+| =dep-health=   | =org-dep-health-output=  | =org query dep-health --format json=  |
 | =stuck=        |                          | =org query stuck --format json=       |
 | =deps=         | =dependencies=           | =org query deps --format json=        |
 | =clock-report= | =clock_report=           | =org clock report --format json=      |

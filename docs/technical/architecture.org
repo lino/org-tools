@@ -164,32 +164,33 @@ flowchart TD
 
 *** org-tools-core (shared library)
 
-| Module          | Responsibility                                                         |
-|-----------------+------------------------------------------------------------------------|
-| =source.rs=     | File reading, line start indexing, line/col lookups                    |
-| =document.rs=   | OrgDocument tree, level-0 =org-roam= v2 file =:ID:=, =KEY+= defaults   |
-| =entry.rs=      | Heading insertion and plain-list =ChecklistItem= parsing               |
-| =locator.rs=    | OrgLocator parse/display/resolve across headings and file nodes        |
-| =property.rs=   | F005 drawer mutations, F007 tag alignment, deterministic UUIDv5 IDs    |
-| =planning.rs=   | Repeater projection/advancement, body timestamps, planning mutations   |
-| =id.rs=         | UUIDv4, template, and external-command =:ID:= generation               |
-| =state.rs=      | TODO transitions, =:LOGBOOK:=, =:LAST_REPEAT:=, repeater advance       |
-| =columns.rs=    | =#+COLUMNS:= parser and bottom-up property/effort/clock rollups        |
-| =include.rs=    | Workspace-confined =#+INCLUDE:= resolver, slicer, and expander         |
-| =cache.rs=      | Incremental SQLite WAL + FTS5 workspace index (=.cache/org-cache.db=)  |
-| =roam.rs=       | =org-roam= v2 node, backlink, outgoing link, and graph resolution      |
-| =cookie.rs=     | Heading =[/]= and =[%]= statistic cookie recalculation                 |
-| =archive.rs=    | Archivable DONE subtree extraction and =.org_archive= rendering        |
-| =edna.rs=       | =BLOCKER= / =TRIGGER= parsing and =edna/explain.rs= blocked-task paths |
-| =edna/batch/=   | Staged dependency batches: =tasks.rs= creates alias-addressed tasks    |
-| =tblfm.rs=      | Pure-Rust =#+TBLFM:= spreadsheet formula parser and evaluator          |
-| =runner.rs=     | Rule registration and two-phase format/check pipeline                  |
-| =diagnostic.rs= | Span, Fix, Diagnostic, Severity types                                  |
-| =formatter.rs=  | Applies sorted non-overlapping fixes to source text                    |
-| =config.rs=     | TOML config loading with ancestor directory search                     |
-| =output.rs=     | Renders diagnostics as human-readable or JSON                          |
-| =files.rs=      | Recursive =.org= file collection (respects =.gitignore=)               |
-| =rules/=        | =FormatRule= / =LintRule= traits, 9 F-rules, 38 E/W/I-rules (=E003=)   |
+| Module           | Responsibility                                                                 |
+|------------------+--------------------------------------------------------------------------------|
+| =source.rs=      | File reading, line start indexing, line/col lookups                            |
+| =document.rs=    | OrgDocument tree, level-0 =org-roam= v2 file =:ID:=, =KEY+= defaults           |
+| =entry.rs=       | Heading insertion and plain-list =ChecklistItem= parsing                       |
+| =locator.rs=     | OrgLocator parse/display/resolve across headings and file nodes                |
+| =property.rs=    | F005 drawer mutations, F007 tag alignment, deterministic UUIDv5 IDs            |
+| =planning.rs=    | Repeater projection/advancement, body timestamps, planning mutations           |
+| =id.rs=          | UUIDv4, template, and external-command =:ID:= generation                       |
+| =state.rs=       | TODO transitions, =:LOGBOOK:=, =:LAST_REPEAT:=, repeater advance               |
+| =columns.rs=     | =#+COLUMNS:= parser and bottom-up property/effort/clock rollups                |
+| =include.rs=     | Workspace-confined =#+INCLUDE:= resolver, slicer, and expander                 |
+| =cache.rs=       | Incremental SQLite WAL + FTS5 workspace index (=.cache/org-cache.db=)          |
+| =roam.rs=        | =org-roam= v2 node, backlink, outgoing link, and graph resolution              |
+| =cookie.rs=      | Heading =[/]= and =[%]= statistic cookie recalculation                         |
+| =archive.rs=     | Archivable DONE subtree extraction and =.org_archive= rendering                |
+| =edna.rs=        | =BLOCKER= / =TRIGGER= parsing and =edna/explain.rs= blocked-task paths         |
+| =edna/health.rs= | Dependency-health audit; =health_graph.rs= adds cycles and reciprocal triggers |
+| =edna/batch/=    | Staged dependency batches: =tasks.rs= creates alias-addressed tasks            |
+| =tblfm.rs=       | Pure-Rust =#+TBLFM:= spreadsheet formula parser and evaluator                  |
+| =runner.rs=      | Rule registration and two-phase format/check pipeline                          |
+| =diagnostic.rs=  | Span, Fix, Diagnostic, Severity types                                          |
+| =formatter.rs=   | Applies sorted non-overlapping fixes to source text                            |
+| =config.rs=      | TOML config loading with ancestor directory search                             |
+| =output.rs=      | Renders diagnostics as human-readable or JSON                                  |
+| =files.rs=       | Recursive =.org= file collection (respects =.gitignore=)                       |
+| =rules/=         | =FormatRule= / =LintRule= traits, 9 F-rules, 38 E/W/I-rules (=E003=)           |
 
 *** org binary (CLI)
 
@@ -202,6 +203,8 @@ flowchart TD
 | =commands/query_agenda.rs=      | =org query agenda= (=--from=, =--warning-days=, =--composite=, =org-habit=)                                   |     |                                                       |
 | =commands/query_gtd.rs=         | GTD query views (=blocked=, =next=, =inbox=, =waiting=, =stuck=)                                              |     |                                                       |
 | =commands/query_why_blocked.rs= | =org query why-blocked= and workspace-aware =org query blocked --workspace=                                   |     |                                                       |
+| =commands/query_dep_health.rs=  | =org query dep-health= read-only workspace audit (=--check-reciprocal=)                                       |     |                                                       |
+| =query/dep_health.rs=           | Workspace audit entrypoint and human, JSON, and locator renderers                                             |     |                                                       |
 | =query/why_blocked.rs=          | Workspace loading, locator resolution, and renderers shared by the CLI and =org_query_why_blocked=            |     |                                                       |
 | =commands/refile.rs=            | =org refile= cross-file subtree movement and level adjustment                                                 |     |                                                       |
 | =commands/show.rs=              | =org show= bounded node slice extractor with =--expand-includes=                                              |     |                                                       |

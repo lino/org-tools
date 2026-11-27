@@ -27,7 +27,9 @@ Every schema declares `"$schema": "https://json-schema.org/draft/2020-12/schema"
 | `mutation`     | `update`, `archive`   | `schemas/org-mutation-output.schema.json`     | `org update *`, `org refile`, `org archive` |
 | `jscalendar`   | `jscal`               | `schemas/org-jscalendar-output.schema.json`   | `org export jscal`                          |
 | `roam`         | `org-roam-output`     | `schemas/org-roam-output.schema.json`         | `org roam node\|backlinks\|links\|graph`    |
-| `fleeting`     | `org-fleeting-output` | `schemas/org-fleeting-output.schema.json`     | `org roam fleeting\|capture --format json`  |
+| `fleeting`         | `org-fleeting-output`  | `schemas/org-fleeting-output.schema.json`          | `org roam fleeting\|capture --format json`       |
+| `dep-batch-input`  | `org-dep-batch-input`  | `schemas/org-dep-batch-input.schema.json`          | `org update dep batch --input <FILE\|->`         |
+| `dep-batch-output` | `org-dep-batch-output` | `schemas/org-dep-batch-output.schema.json`         | `org update dep batch --format json`             |
 
 ## Inspection Commands
 

@@ -95,6 +95,18 @@ See [Script Pipelines and Completions](script-and-automate.md) and [JSON Schema 
 # Wire an acyclic blocker -> trigger dependency between two tasks
 org update dep add 'id:11111111-1111-4111-8111-111111111111' 'id:22222222-2222-4222-8222-222222222222'
 
+# Mint missing IDs and wire multiple dependencies in one validated pass
+org update dep batch --workspace ~/org --input - --dry-run --format json <<'JSON'
+{
+  "edges": [
+    {
+      "blocker": "gtd/checks.org::*/Release/Verify",
+      "blocked": "gtd/tasks.org::*/Release/Publish"
+    }
+  ]
+}
+JSON
+
 # Preview archiving completed tasks as JSON without touching disk
 org archive --dry-run --format json ~/org/
 ```

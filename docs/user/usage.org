@@ -838,12 +838,14 @@ entries, automatically verifying acyclic dependency invariants.
 #+begin_src sh
 org update dep add [OPTIONS] <BLOCKER> <BLOCKED>
 org update dep remove [OPTIONS] <BLOCKER> <BLOCKED>
+org update dep batch --workspace <DIR> --input <FILE|-> [OPTIONS]
 #+end_src
 
 | Option                    | Description                                              |
 |---------------------------+----------------------------------------------------------|
 | =--trigger-state <STATE>= | Downstream state set on =dep add= (default: =NEXT=)      |
 | =--workspace <DIR>=       | Workspace root for cross-file locator & cycle resolution |
+| =--input <FILE or ->=     | JSON edge batch file path or =-= for stdin (=dep batch=) |
 | =--dry-run=               | Preview dependency mutations without writing files       |
 | =--format human=          | Human-readable output (default)                          |
 | =--format json=           | JSON output                                              |

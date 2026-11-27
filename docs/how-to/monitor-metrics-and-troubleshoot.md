@@ -70,6 +70,18 @@ You can override the destination directory by setting `ORG_LSP_TELEMETRY_DIR`.
 | `orgfmt_lsp_request_duration_seconds`    | `gauge`   | `method`           | Target latency under 50 milliseconds for editing |
 | `orgfmt_lsp_diagnostics_published_total` | `counter` | `severity`         | Tracks published diagnostics by severity level   |
 
+Batch dependency updates (`org update dep batch`) flush bounded-label Prometheus metrics to `<workspace>/.cache/telemetry/orgfmt_dep_batch.prom`.
+Set `ORG_TELEMETRY_DIR` to override the output directory.
+Metric labels record only the bounded `outcome` (`applied`, `noop`, `planned`, `rejected`, `partial`) and never emit heading text, paths, or UUIDs.
+
+| Metric                               | Type      | Labels    | Operational Target & Alert Threshold                   |
+| ------------------------------------ | --------- | --------- | ------------------------------------------------------ |
+| `orgfmt_dep_batch_runs_total`        | `counter` | `outcome` | Alert on spikes in `outcome="partial"` or `"rejected"` |
+| `orgfmt_dep_batch_duration_seconds`  | `gauge`   | `outcome` | Wall-clock batch validation and commit latency         |
+| `orgfmt_dep_batch_edges_total`       | `gauge`   | `outcome` | Count of dependency edges processed in the invocation  |
+| `orgfmt_dep_batch_ids_minted_total`  | `gauge`   | `outcome` | Count of missing heading `:ID:` values minted          |
+| `orgfmt_dep_batch_files_changed_total` | `gauge` | `outcome` | Count of Org files atomically replaced or planned      |
+
 5. Inspect installed binary capability flags and compile-time features.
 
 ```sh

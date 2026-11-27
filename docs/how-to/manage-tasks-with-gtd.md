@@ -21,7 +21,7 @@ It ensures you focus solely on actionable tasks that match your current context 
 
 ## Prerequisites
 
-- `org` installed on your workstation (see [Five-Minute Quickstart](../user/quickstart.md)).
+- `org` installed on your workstation (see [Your First Five Minutes](../tutorials/getting-started.md)).
 - An `.org-tools.toml` file at your workspace root configuring multi-vault directories and TODO keywords.
 
 ## Steps

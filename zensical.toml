@@ -9,40 +9,50 @@ site_author = "org-tools contributors"
 
 nav = [
   { "Overview" = "index.md" },
-  { "User Manual" = [
-    { "Five-Minute Quickstart" = "user/quickstart.md" },
-    { "Workspace & Directory Structure" = "user/directory-structure.md" },
-    { "Configuration Guide" = "user/configuration.md" },
-    { "Formatting & Linting" = "user/formatting-and-linting.md" },
-    { "Querying & Agenda Views" = "user/querying-and-agenda.md" },
-    { "Updating, Clocking & Exporting" = "user/updating-clocking-and-exporting.md" },
-    { "Power-User & Scripting" = "user/power-user-and-scripting.md" },
-    { "JSON Schemas & Contracts" = "user/schemas.md" },
-    { "Configuration Reference" = "user/configuration-reference.md" },
-    { "CLI & Rule Reference" = "user/reference.md" },
+  { "Tutorials" = [
+    { "Tutorials Overview" = "tutorials/index.md" },
+    { "Your First Five Minutes" = "tutorials/getting-started.md" },
+    { "Build Your First Multi-Vault Workspace" = "tutorials/build-your-first-workspace.md" },
+    { "Write Your First Lint Rule" = "tutorials/your-first-lint-rule.md" },
   ] },
-  { "Cookbook" = [
-    { "Cookbook Overview" = "cookbook/index.md" },
-    { "Getting Things Done (GTD)" = "cookbook/gtd.md" },
-    { "Zettelkasten & Fleeting Notes" = "cookbook/zettelkasten.md" },
-    { "AI Assistants & MCP Server" = "cookbook/mcp-server.md" },
-    { "Editors & LSP Server" = "cookbook/lsp-editor-setup.md" },
-    { "CI Pipelines & Shell Automation" = "cookbook/automation-and-ci.md" },
+  { "How-to Guides" = [
+    { "How-to Guides Overview" = "how-to/index.md" },
+    { "Core Usage" = [
+      { "Install and Verify org" = "how-to/install-org.md" },
+      { "Configure .org-tools.toml" = "how-to/configure-org-tools.md" },
+      { "Format and Lint Org Files" = "how-to/format-and-lint-files.md" },
+      { "Query Tasks and Build Agendas" = "how-to/query-and-build-agendas.md" },
+      { "Update, Clock, and Export" = "how-to/update-clock-and-export.md" },
+      { "Script Pipelines and Completions" = "how-to/script-and-automate.md" },
+      { "Export and Validate JSON Schemas" = "how-to/validate-json-schemas.md" },
+    ] },
+    { "Workflows & Integrations" = [
+      { "Manage Tasks with GTD" = "how-to/manage-tasks-with-gtd.md" },
+      { "Build a Zettelkasten" = "how-to/build-a-zettelkasten.md" },
+      { "Connect AI Assistants (MCP)" = "how-to/connect-ai-assistants-mcp.md" },
+      { "Configure Editors (LSP)" = "how-to/configure-editors-lsp.md" },
+      { "Automate Checks in CI" = "how-to/automate-in-ci.md" },
+    ] },
+    { "Operations" = [
+      { "Run in Rootless Containers" = "how-to/run-in-containers.md" },
+      { "Cut a Release and Update Homebrew Tap" = "how-to/release-and-homebrew-tap.md" },
+      { "Monitor Metrics and Troubleshoot" = "how-to/monitor-metrics-and-troubleshoot.md" },
+    ] },
   ] },
-  { "Operator Manual" = [
-    { "Operations Overview" = "operations/index.md" },
-    { "Multi-Platform Installation" = "operations/installation.md" },
-    { "Container & MCP Runtime" = "operations/docker-and-mcp-runtime.md" },
-    { "Release & Homebrew Tap Runbook" = "operations/release-and-tap.md" },
-    { "Prometheus Metrics & Troubleshooting" = "operations/metrics-and-troubleshooting.md" },
+  { "Reference" = [
+    { "Reference Overview" = "reference/index.md" },
+    { "CLI & Rule Reference" = "reference/cli-and-rules.md" },
+    { "Configuration Reference" = "reference/configuration.md" },
+    { "JSON Schema Catalog" = "reference/json-schemas.md" },
+    { "Glossary & Abbreviations" = "reference/glossary.md" },
   ] },
-  { "Developer Manual" = [
-    { "Developer Overview" = "developer/index.md" },
-    { "Architecture (arc42)" = "developer/architecture.md" },
-    { "Contributing & TDD Guide" = "developer/contributing.md" },
-    { "Architecture Decisions (ADRs)" = "developer/decisions.md" },
+  { "Explanation" = [
+    { "Explanation Overview" = "explanation/index.md" },
+    { "Workspace & Multi-Vault Design" = "explanation/workspace-and-vault-design.md" },
+    { "Configuration Layering & Scope" = "explanation/configuration-layering.md" },
+    { "System Architecture (arc42)" = "explanation/architecture.md" },
+    { "Architecture Decisions (ADRs)" = "explanation/architecture-decisions.md" },
   ] },
-  { "Glossary" = "glossary.md" },
 ]
 
 [project.theme]

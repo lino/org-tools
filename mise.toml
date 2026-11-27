@@ -29,11 +29,11 @@ description = "Validate repository README.org and docs/ with org fmt check"
 run = "cargo run --quiet -- fmt check README.org docs/"
 
 [tasks."docs:build"]
-description = "Build the Three-Manual Zensical documentation site in strict mode"
+description = "Build the Diataxis Zensical documentation site in strict mode"
 run = "uvx zensical build --strict"
 
 [tasks."docs:serve"]
-description = "Serve the Three-Manual Zensical documentation site locally"
+description = "Serve the Diataxis Zensical documentation site locally"
 run = "uvx zensical serve"
 
 [tasks.bench]

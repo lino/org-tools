@@ -3,7 +3,7 @@ Copyright (C) 2026 org-tools contributors
 SPDX-License-Identifier: GPL-3.0-or-later
 -->
 
-# Workspace & Directory Structure
+# Workspace & Multi-Vault Design
 
 ## Overview
 
@@ -11,13 +11,14 @@ SPDX-License-Identifier: GPL-3.0-or-later
 
 - Why `org-tools` separates life domains into independent vaults and splits tasks from permanent notes.
 - How the four core subdirectories (`gtd/`, `fleeting/`, `zettel/`, `daily/`) and companion folders work together.
-- How dynamic `:agenda:` filetags and four-stage project resolution keep large vaults fast.
+- How dynamic `:agenda:` filetags and four-stage owning project resolution keep large vaults fast.
 
 `org-tools` works on any standalone `.org` file out of the box.
 However, its capture, GTD, fleeting-note, and agenda commands are built around an opinionated multi-vault layout.
 Adopting this structure separates actionable commitments from evergreen knowledge so neither system clutters the other.
+To build this layout step by step, follow [Build Your First Multi-Vault Workspace](../tutorials/build-your-first-workspace.md).
 
-### Why Separate Vaults and Subdirectories
+## Why Separate Vaults and Subdirectories
 
 Storing every meeting note, half-formed idea, active task, and concept note in one flat folder creates friction.
 Queries slow down, private errands leak into work reviews, and permanent notes turn into stale task graveyards.
@@ -38,9 +39,9 @@ flowchart LR
     Fleeting -. "log_to_daily = true" .-> Daily["daily/YYYY-MM-DD.org"]
 ```
 
-### Canonical Directory Layout
+## Canonical Directory Layout
 
-Every vault follows the same predictable directory tree configured in [`.org-tools.toml`](configuration.md):
+Every vault follows the same predictable directory tree configured in [`.org-tools.toml`](../reference/configuration.md):
 
 ```text
 ~/org/
@@ -80,102 +81,21 @@ Every vault follows the same predictable directory tree configured in [`.org-too
 | `tech/`, `howto/`           | Practical engineering notes (`-t technical`) and repeatable procedures (`-t howto`).                      |
 | `people/`, `places/`        | Reference nodes for colleagues (`-t person`, useful for `WAITING` tasks) and locations (`-t place`).      |
 
-## Prerequisites
+## Dynamic `:agenda:` Filetag Lifecycle
 
-- `org` installed on your `PATH` (see [Five-Minute Quickstart](quickstart.md)).
-- Git installed if you plan to version-control your vaults.
-
-## Steps
-
-1. Create the root workspace folder along with the core subdirectories for `work` and `private` vaults.
-
-```sh
-mkdir -p ~/org/work/{gtd/projects,fleeting,zettel,daily,tech,howto,people,places}
-mkdir -p ~/org/private/{gtd/projects,fleeting,zettel,daily}
-cd ~/org
-```
-
-2. Ignore the disposable SQLite cache directory so binary index files never enter Git commits.
-
-```sh
-printf ".cache/\n*.db-wal\n*.db-shm\n" > ~/org/.gitignore
-```
-
-3. Create `~/org/.org-tools.toml` to register both vaults and enforce Zettelkasten hygiene rules (see the [Configuration Guide](configuration.md)).
-
-```toml
-[roam]
-default_directory = "work"
-log_to_daily = true
-
-[roam.directories]
-work = "./work"
-private = "./private"
-
-[lint]
-enable = ["W038", "W039"]
-
-[lint.zettel]
-forbid_tasks = true
-```
-
-4. Seed the five base GTD files in `work/gtd/` and synchronize their `:agenda:` filetags.
-
-```sh
-for f in inbox gtd projects habits calendar; do
-  printf "#+title: %s\n#+filetags: :agenda:\n" "$f" > "work/gtd/${f}.org"
-done
-org roam sync-agenda-tags --roam-dir work
-```
-
-5. Capture your first inbox task, dedicated project file, fleeting thought, and permanent Zettel.
-
-```sh
-org roam gtd inbox "Review Q4 latency numbers" --context @office --effort 0:30
-org roam gtd project "Zero-Downtime Auth Migration" --next-action "Draft rollout checklist"
-org fleeting capture "SQLite WAL avoids reader locks" --body "Readers never block writers."
-org roam capture -t zettel --title "Write-Ahead Logging Concurrency" --no-edit
-```
-
-6. Verify formatting, link integrity, and Zettelkasten task hygiene across the entire workspace.
-
-```sh
-org fmt check ~/org
-org next --roam-dir work
-```
-
-## Expected Outcome
-
-`org fmt check ~/org` exits with code `0`, confirming aligned drawers, valid `:ID:` links, and zero tasks inside `zettel/`.
-`org next --roam-dir work` lists your actionable work tasks grouped by owning project without mixing in `private/` items.
-
-## Power-User & Scripting Options
-
-Run `org roam sync-agenda-tags` in a Git hook or cron job if external tools edit `.org` files directly:
-
-```sh
-# Preview dynamic :agenda: filetag additions and removals without writing files
-org roam sync-agenda-tags --dry-run --format json
-```
+Scanning every permanent note during daily agenda generation wastes I/O as a vault grows to thousands of files.
+Instead, `org-tools` tags only files containing active commitments with `#+filetags: :agenda:`.
 
 All `org` mutation commands (`org update`, `org roam gtd`, `org fleeting`, `org refile`, `org archive`) update `:agenda:` filetags automatically.
 The five base GTD files (`inbox.org`, `gtd.org`, `projects.org`, `habits.org`, `calendar.org`) retain `:agenda:` permanently even when empty.
 Every other file gains `#+filetags: :agenda:` when an active task appears and drops `:agenda:` once all tasks finish.
+If an external editor modifies files directly, run `org roam sync-agenda-tags` to reconcile filetags across the vault.
 
-??? info "Deep Dive: Four-Stage Owning Project Resolution"
+## Four-Stage Owning Project Resolution
 
-    When `org next` groups or filters tasks by `--project`, it resolves each task's owning project in four stages:
+When `org next` groups or filters tasks by `--project`, it resolves each task's owning project in four stages:
 
-    1. **Explicit Property**: Checks `:PROJECT:` (supporting `[[id:<uuid>][Title]]` links) or `:PROJECT_ID:` on the task or its ancestors.
-    2. **Ancestor Project Heading**: Checks parent headings carrying the `PROJECT` keyword, `:project:` tag, `:TYPE: project`, or level-1 position inside `projects.org`.
-    3. **Enclosing Project File Node**: Checks whether the file carries `:TYPE: project`, `#+filetags: :project:`, or lives inside `gtd/projects/`.
-    4. **Category Fallback**: Falls back to inherited `:CATEGORY:`, buffer `#+CATEGORY:`, or the filename stem.
-
-## Troubleshooting
-
-| Symptom                                              | Cause                                                           | Fix                                                                               |
-| ---------------------------------------------------- | --------------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| `warning [W038/zettel-task-hygiene]` in `zettel/`    | A permanent concept note contains an active `TODO` or checklist | Move actionable items to `gtd/inbox.org` via `org refile` and keep concepts pure  |
-| Completed project file still appears in agenda scans | External editor marked tasks `DONE` without updating filetags   | Run `org roam sync-agenda-tags` to strip `:agenda:` from finished project files   |
-| `unknown roam directory: work` error                 | Command ran outside `~/org` without `--workspace` configured    | Pass `--workspace ~/org` or export `ORG_TOOLS_WORKSPACE="$HOME/org"`              |
-| Tasks from `private/` appear in work queries         | Query scanned `~/org` directly instead of a named vault         | Pass `--roam-dir work` or set `default_directory = "work"` in `.org-tools.toml`   |
+1. **Explicit Property**: Checks `:PROJECT:` (supporting `[[id:<uuid>][Title]]` links) or `:PROJECT_ID:` on the task or its ancestors.
+2. **Ancestor Project Heading**: Checks parent headings carrying the `PROJECT` keyword, `:project:` tag, `:TYPE: project`, or level-1 position inside `projects.org`.
+3. **Enclosing Project File Node**: Checks whether the file carries `:TYPE: project`, `#+filetags: :project:`, or lives inside `gtd/projects/`.
+4. **Category Fallback**: Falls back to inherited `:CATEGORY:`, buffer `#+CATEGORY:`, or the filename stem.

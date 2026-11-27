@@ -15,7 +15,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
 
 Architecture Decision Records (ADRs) capture the context, choice, and consequences behind core technical trade-offs.
 Reviewing these records helps contributors understand why `org-tools` works the way it does before proposing changes.
-See [Architecture (`arc42`)](architecture.md) for the structural view and [Glossary](../glossary.md) for domain definitions.
+See [System Architecture (`arc42`)](architecture.md) for the structural view and [Glossary](../reference/glossary.md) for domain definitions.
 
 ## Decision Catalog Summary
 
@@ -30,7 +30,7 @@ See [Architecture (`arc42`)](architecture.md) for the structural view and [Gloss
 | `ADR-0007` | Accepted | Incremental SQLite WAL & FTS5 `WorkspaceCache`     | Cache workspace graphs and search tokens in `.cache/org-cache.db`.  |
 | `ADR-0008` | Accepted | Deterministic `org-edna` & Pure-Rust `#+TBLFM:`    | Evaluate task triggers and table formulas without Emacs Lisp.       |
 | `ADR-0009` | Accepted | Built-In `stdio` JSON-RPC 2.0 MCP Server           | Expose confined read/write Org tools directly via `org mcp`.        |
-| `ADR-0010` | Accepted | Multi-Vault Workflows & Three-Manual Zensical Docs | Support GTD, Zettelkasten, and fleeting notes with native manpages. |
+| `ADR-0010` | Accepted | Multi-Vault Workflows & Diátaxis Zensical Docs     | Support GTD, Zettelkasten, and fleeting notes with Diátaxis docs.   |
 
 ## ADR-0001: Pure-Rust Line-Based Engine Without Emacs
 
@@ -196,19 +196,19 @@ Confine all file operations to `--workspace` and `--roam-dir`, and return schema
 - **Benefits**: AI hosts connect to `org mcp` with zero external wrappers, strict path sandboxing, and lint-clean writes.
 - **Trade-offs**: All diagnostic logs during MCP execution must route to `stderr` so `stdout` carries pure JSON-RPC frames.
 
-## ADR-0010: Multi-Vault Workflows and Three-Manual Zensical Documentation
+## ADR-0010: Multi-Vault Workflows and Diátaxis Zensical Documentation
 
 ### Context
 
 Users often separate Getting Things Done (GTD) task directories from long-term Zettelkasten (`org-roam`) vaults and fleeting capture inboxes.
-Meanwhile, end users, systems operators, and Rust contributors need distinct documentation tailored to their roles.
+Meanwhile, readers need distinct documentation depending on whether they are learning, solving a task, looking up a reference, or studying architecture.
 
 ### Decision
 
 Support independent or unified vault paths via `.org-tools.toml` (`[roam]`, `[capture.templates.<name>]`) and CLI flags.
-Publish documentation across three audience-scoped Zensical manuals (`User`, `Operator`, `Developer`), a dedicated [Glossary](../glossary.md), Unix `roff` manpages (`man/org.1`, `man/org-tools.toml.5`), and `org schema` contracts.
+Publish Zensical documentation organized into the four Diátaxis quadrants (`Tutorials`, `How-to Guides`, `Reference`, `Explanation`), alongside Unix `roff` manpages (`man/org.1`, `man/org-tools.toml.5`) and `org schema` contracts.
 
 ### Consequences
 
-- **Benefits**: Readers find task recipes, operator runbooks, and `arc42` contributor guides without wading through mixed concerns.
+- **Benefits**: Readers find lessons, task recipes, factual tables, and `arc42` explanations without wading through mixed concerns.
 - **Trade-offs**: Documentation changes must pass `uvx zensical build --strict` and readability verification tests.

@@ -88,7 +88,7 @@ $ echo $?
 ## Power-User & Scripting Options
 
 Combine `org update add-id --deterministic` with `org fmt check` in CI to verify that every heading carries a reproducible UUIDv5.
-See [Power-User & Scripting](../user/power-user-and-scripting.md), [JSON Schemas & Contracts](../user/schemas.md), and the [Glossary](../glossary.md):
+See [Script Pipelines and Completions](script-and-automate.md), [Export and Validate JSON Schemas](validate-json-schemas.md), and the [Glossary](../reference/glossary.md):
 
 ```sh
 # Verify that deterministic UUIDv5 generation produces zero uncommitted diffs

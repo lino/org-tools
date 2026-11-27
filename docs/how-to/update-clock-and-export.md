@@ -19,7 +19,7 @@ Every write operation supports `--dry-run` previews and emits a structured `Muta
 
 ## Prerequisites
 
-- `org` installed on your workstation or CI runner (see [Five-Minute Quickstart](quickstart.md)).
+- `org` installed on your workstation or CI runner (see [Your First Five Minutes](../tutorials/getting-started.md)).
 - Target `.org` files addressed by file path or universal `OrgLocator` (`id:<uuid>`, `file::#custom-id`, `file::*/Outline`, `file::line`).
 - Optional: `--dry-run` flag to preview mutations before writing to disk.
 
@@ -89,7 +89,7 @@ Passing `--format json` prints a schema-validated `MutationResult` envelope with
 ## Power-User & Scripting Options
 
 Wire symmetric `org-edna` `:BLOCKER:` and `:TRIGGER:` dependencies with `org update dep add` and preview any mutation with `--dry-run`.
-See [Power-User & Scripting](power-user-and-scripting.md) and [JSON Schemas & Contracts](schemas.md) for automation patterns:
+See [Script Pipelines and Completions](script-and-automate.md) and [JSON Schema Catalog](../reference/json-schemas.md) for automation patterns:
 
 ```sh
 # Wire an acyclic blocker -> trigger dependency between two tasks

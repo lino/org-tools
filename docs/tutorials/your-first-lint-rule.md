@@ -3,7 +3,7 @@ Copyright (C) 2026 org-tools contributors
 SPDX-License-Identifier: GPL-3.0-or-later
 -->
 
-# Contributing & Red-to-Green TDD Guide
+# Write Your First Format or Lint Rule
 
 ## Overview
 
@@ -15,13 +15,13 @@ SPDX-License-Identifier: GPL-3.0-or-later
 
 Writing failing behavioral tests before production code prevents regressions and clarifies edge cases upfront.
 Strict function size and complexity limits keep the codebase approachable for every contributor.
-Independent rule modules let you add new Org-mode checks without breaking existing formatters or queries.
+In this tutorial, you will build and verify a new Org-mode lint rule from scratch.
 
 ## Prerequisites
 
 - Rust stable toolchain (`rustc`, `cargo`, `rustfmt`, and `clippy`) installed via `mise` or `rustup`.
 - `mise` task runner installed for executing standard repository workflows (`mise run test`, `mise run verify`).
-- Familiarity with the [Architecture (`arc42`)](architecture.md) crate map and the [Glossary](../glossary.md).
+- Familiarity with [System Architecture (`arc42`)](../explanation/architecture.md) and the [Glossary](../reference/glossary.md).
 
 ## Steps
 

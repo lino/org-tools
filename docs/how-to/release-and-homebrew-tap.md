@@ -79,7 +79,7 @@ $ echo $?
 
 ## Power-User & Scripting Options
 
-Pass `--yes` to `scripts/release.sh` to skip interactive confirmation prompts in automated release pipelines. Override `verify-release-packages.sh` paths via `--dist-dir`, `--config`, `--metrics-file`, and `--events-file` (or `ORGFMT_DIST_DIR`, `ORGFMT_GORELEASER_CONFIG`, `ORGFMT_RELEASE_METRICS_FILE`, and `ORGFMT_RELEASE_EVENTS_FILE`). See [Prometheus Metrics & Troubleshooting](metrics-and-troubleshooting.md) and the [Glossary and Abbreviations](../glossary.md) for telemetry schemas.
+Pass `--yes` to `scripts/release.sh` to skip interactive confirmation prompts in automated release pipelines. Override `verify-release-packages.sh` paths via `--dist-dir`, `--config`, `--metrics-file`, and `--events-file` (or `ORGFMT_DIST_DIR`, `ORGFMT_GORELEASER_CONFIG`, `ORGFMT_RELEASE_METRICS_FILE`, and `ORGFMT_RELEASE_EVENTS_FILE`). See [Monitor Metrics and Troubleshoot](monitor-metrics-and-troubleshoot.md) and the [Glossary](../reference/glossary.md) for telemetry schemas.
 
 ```sh
 # Run non-interactive release tagging and custom artifact verification

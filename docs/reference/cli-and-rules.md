@@ -14,7 +14,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
 - Every auto-fixable format rule (`F001..F009`) and lint diagnostic rule (`E001..E010`, `W001..W039`, `I001..I008`).
 
 This page serves as the single-page reference for `org` flags, exit codes, and formatting or lint rule identifiers.
-For `.org-tools.toml` settings and environment variables, see the [Configuration Reference](configuration-reference.md) and [Configuration Guide](configuration.md).
+For `.org-tools.toml` settings and environment variables, see the [Configuration Reference](configuration.md) and [Configure `.org-tools.toml`](../how-to/configure-org-tools.md).
 For offline terminal reference, run `man 1 org` and `man 5 org-tools.toml`.
 
 ## Top-Level Subcommands & Global Options
@@ -90,9 +90,9 @@ For offline terminal reference, run `man 1 org` and `man 5 org-tools.toml`.
 
 All `.org-tools.toml` tables (`[format]`, `[lint]`, `[lint.zettel]`, `[lint.authoring]`, `[todo]`, `[agenda]`, `[roam]`, `[capture.templates.<name>]`, `[landscapes.<slug>]`) and environment variables now live on dedicated pages:
 
-- [Workspace & Directory Structure](directory-structure.md): Opinionated multi-vault GTD, fleeting-note, and Zettelkasten directory layout.
-- [Configuration Guide](configuration.md): Why to configure `org-tools` and how global, workspace, and per-vault layers merge.
-- [Configuration Reference](configuration-reference.md): Exhaustive tables of every TOML key, built-in template, `${...}` placeholder, and environment variable.
+- [Workspace & Multi-Vault Design](../explanation/workspace-and-vault-design.md): Opinionated multi-vault GTD, fleeting-note, and Zettelkasten directory layout.
+- [Configuration Layering & Scope](../explanation/configuration-layering.md): Why to configure `org-tools` and how global, workspace, and per-vault layers merge.
+- [Configuration Reference](configuration.md): Exhaustive tables of every TOML key, built-in template, `${...}` placeholder, and environment variable.
 
 ??? info "Deep Dive: Multi-Vault Scoping and Landscape Architecture"
 

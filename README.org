@@ -252,14 +252,14 @@ org-tools is a Cargo workspace with two crates:
 
 * Documentation
 
-Published via the Three-Manual Zensical site ([[file:zensical.toml][zensical.toml]], =mise run docs:build=)
+Published via the Diátaxis Zensical site ([[file:zensical.toml][zensical.toml]], =mise run docs:build=)
 and native Unix =roff= manpages ([[file:man/org.1][man/org.1]] and [[file:man/org-tools.toml.5][man/org-tools.toml.5]]):
 
-- [[file:docs/index.md][docs/index.md]] — Three-Manual Zensical landing page
-- [[file:docs/user/quickstart.md][docs/user/]] & [[file:docs/cookbook/index.md][docs/cookbook/]] — User Manual, Cookbook recipes, and [[file:docs/user/usage.org][usage.org]]
-- [[file:docs/operations/index.md][docs/operations/]] — Operator Manual (installation, Docker/MCP runtime, GoReleaser, Prometheus metrics)
-- [[file:docs/developer/index.md][docs/developer/]] & [[file:docs/technical/architecture.org][docs/technical/]] — Developer Manual, Architecture (arc42), and ADRs
-- [[file:docs/glossary.md][docs/glossary.md]] — Alphabetical Glossary and Abbreviations
+- [[file:docs/index.md][docs/index.md]] — Diátaxis Zensical landing page
+- [[file:docs/tutorials/index.md][docs/tutorials/]] — Tutorials (five-minute quickstart, multi-vault workspace, first lint rule)
+- [[file:docs/how-to/index.md][docs/how-to/]] — How-to Guides (usage, GTD, Zettelkasten, MCP, LSP, CI, containers, releases, metrics)
+- [[file:docs/reference/index.md][docs/reference/]] — Reference (CLI & rules, configuration, JSON schemas, glossary) and [[file:docs/user/usage.org][usage.org]]
+- [[file:docs/explanation/index.md][docs/explanation/]] — Explanation (multi-vault design, config layering, =arc42= architecture, ADRs) and [[file:docs/technical/architecture.org][architecture.org]]
 - [[file:docs/org-ecosystem.org][docs/org-ecosystem.org]] — Org-mode ecosystem and extension reference
 - [[file:schemas/][schemas/]] — JSON Schema Draft 2020-12 contracts (=org schema --list=)
 

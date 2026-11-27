@@ -16,36 +16,46 @@ const MAX_PARAGRAPH_SENTENCES: usize = 4;
 /// Maximum participant count allowed in any Mermaid `sequenceDiagram`.
 const MAX_SEQUENCE_PARTICIPANTS: usize = 6;
 
-/// Required navigation targets in `zensical.toml` relative to `docs/`.
+/// Required Diataxis navigation targets in `zensical.toml` relative to `docs/`.
 #[rustfmt::skip]
 const REQUIRED_NAV_DOCS: &[&str] = &[
-    "index.md", "user/quickstart.md", "user/directory-structure.md",
-    "user/configuration.md", "user/formatting-and-linting.md",
-    "user/querying-and-agenda.md", "user/updating-clocking-and-exporting.md",
-    "user/power-user-and-scripting.md", "user/schemas.md",
-    "user/configuration-reference.md", "user/reference.md",
-    "cookbook/index.md", "cookbook/gtd.md", "cookbook/zettelkasten.md",
-    "cookbook/mcp-server.md", "cookbook/lsp-editor-setup.md",
-    "cookbook/automation-and-ci.md", "operations/index.md", "operations/installation.md",
-    "operations/docker-and-mcp-runtime.md", "operations/release-and-tap.md",
-    "operations/metrics-and-troubleshooting.md", "developer/index.md",
-    "developer/architecture.md", "developer/contributing.md",
-    "developer/decisions.md", "glossary.md",
+    "index.md",
+    "tutorials/index.md", "tutorials/getting-started.md",
+    "tutorials/build-your-first-workspace.md", "tutorials/your-first-lint-rule.md",
+    "how-to/index.md", "how-to/install-org.md", "how-to/configure-org-tools.md",
+    "how-to/format-and-lint-files.md", "how-to/query-and-build-agendas.md",
+    "how-to/update-clock-and-export.md", "how-to/script-and-automate.md",
+    "how-to/validate-json-schemas.md", "how-to/manage-tasks-with-gtd.md",
+    "how-to/build-a-zettelkasten.md", "how-to/connect-ai-assistants-mcp.md",
+    "how-to/configure-editors-lsp.md", "how-to/automate-in-ci.md",
+    "how-to/run-in-containers.md", "how-to/release-and-homebrew-tap.md",
+    "how-to/monitor-metrics-and-troubleshoot.md",
+    "reference/index.md", "reference/cli-and-rules.md",
+    "reference/configuration.md", "reference/json-schemas.md", "reference/glossary.md",
+    "explanation/index.md", "explanation/workspace-and-vault-design.md",
+    "explanation/configuration-layering.md", "explanation/architecture.md",
+    "explanation/architecture-decisions.md",
 ];
 
-/// All 18 task, feature, cookbook, operator, and contributor guides requiring six-part scaffolding.
+/// All 15 How-to guides requiring full six-part task scaffolding.
 #[rustfmt::skip]
-const SCAFFOLDED_GUIDES: &[&str] = &[
-    "docs/user/quickstart.md", "docs/user/directory-structure.md",
-    "docs/user/configuration.md", "docs/user/formatting-and-linting.md",
-    "docs/user/querying-and-agenda.md", "docs/user/updating-clocking-and-exporting.md",
-    "docs/user/power-user-and-scripting.md", "docs/user/schemas.md",
-    "docs/cookbook/gtd.md", "docs/cookbook/zettelkasten.md",
-    "docs/cookbook/mcp-server.md", "docs/cookbook/lsp-editor-setup.md",
-    "docs/cookbook/automation-and-ci.md",
-    "docs/operations/installation.md", "docs/operations/docker-and-mcp-runtime.md",
-    "docs/operations/release-and-tap.md", "docs/operations/metrics-and-troubleshooting.md",
-    "docs/developer/contributing.md",
+const SCAFFOLDED_HOW_TO_GUIDES: &[&str] = &[
+    "docs/how-to/install-org.md", "docs/how-to/configure-org-tools.md",
+    "docs/how-to/format-and-lint-files.md", "docs/how-to/query-and-build-agendas.md",
+    "docs/how-to/update-clock-and-export.md", "docs/how-to/script-and-automate.md",
+    "docs/how-to/validate-json-schemas.md", "docs/how-to/manage-tasks-with-gtd.md",
+    "docs/how-to/build-a-zettelkasten.md", "docs/how-to/connect-ai-assistants-mcp.md",
+    "docs/how-to/configure-editors-lsp.md", "docs/how-to/automate-in-ci.md",
+    "docs/how-to/run-in-containers.md", "docs/how-to/release-and-homebrew-tap.md",
+    "docs/how-to/monitor-metrics-and-troubleshoot.md",
+];
+
+/// All 3 hands-on Diataxis tutorials requiring Overview, Prerequisites, Steps, and Expected Outcome.
+#[rustfmt::skip]
+const SCAFFOLDED_TUTORIALS: &[&str] = &[
+    "docs/tutorials/getting-started.md",
+    "docs/tutorials/build-your-first-workspace.md",
+    "docs/tutorials/your-first-lint-rule.md",
 ];
 
 /// Ordered H2 section headings required on every scaffolded guide.
@@ -351,9 +361,9 @@ fn assert_admonition_drawers(rel_path: &str, content: &str) {
 
 // region Behavioural Test Slices
 
-/// Verifies `zensical.toml` parses cleanly, configures the Three-Manual + Glossary tree, and resolves all paths.
+/// Verifies `zensical.toml` parses cleanly, configures the Diataxis quadrants, and resolves all paths.
 #[test]
-fn zensical_toml_configures_three_manuals_cookbook_and_glossary() {
+fn zensical_toml_configures_diataxis_quadrants_and_resolves_paths() {
     let raw = read_repo_file("zensical.toml");
     assert!(raw.contains("SPDX-License-Identifier: GPL-3.0-or-later"));
     let parsed: toml::Table = raw.parse().expect("zensical.toml must be valid TOML");
@@ -378,18 +388,28 @@ fn zensical_toml_configures_three_manuals_cookbook_and_glossary() {
     }
 }
 
-/// Verifies all 16 User, Cookbook, Operator, and Contributor guides follow the six-part scaffolding template.
+/// Verifies all How-to guides conform to six-part task scaffolding and all Tutorials cover core lesson sections.
 #[test]
-fn all_sixteen_guides_conform_to_six_part_topic_scaffolding() {
-    for &guide in SCAFFOLDED_GUIDES {
+fn all_how_to_guides_and_tutorials_conform_to_diataxis_scaffolding() {
+    for &guide in SCAFFOLDED_HOW_TO_GUIDES {
         assert_guide_scaffolding(guide, &read_repo_file(guide));
+    }
+    for &tutorial in SCAFFOLDED_TUTORIALS {
+        let content = read_repo_file(tutorial);
+        for &sec in &REQUIRED_SCAFFOLD_SECTIONS[..4] {
+            assert!(content.contains(sec), "{tutorial} missing `{sec}`");
+        }
+        assert!(
+            content.contains("**What you will learn:**"),
+            "{tutorial} missing `**What you will learn:**`"
+        );
     }
 }
 
-/// Verifies LSP editor cookbook coverage, metrics runbook entries, and glossary definitions (`ORGFMT-WP-35`).
+/// Verifies LSP editor guide coverage, metrics runbook entries, and glossary definitions (`ORGFMT-WP-35`).
 #[test]
 fn lsp_cookbook_metrics_runbook_and_glossary_meet_contract() {
-    let cookbook = read_repo_file("docs/cookbook/lsp-editor-setup.md");
+    let cookbook = read_repo_file("docs/how-to/configure-editors-lsp.md");
     for editor in [
         "nvim-lspconfig",
         "languages.toml",
@@ -397,18 +417,18 @@ fn lsp_cookbook_metrics_runbook_and_glossary_meet_contract() {
         "Zed",
         "eglot",
     ] {
-        assert!(cookbook.contains(editor), "LSP cookbook missing `{editor}`");
+        assert!(cookbook.contains(editor), "LSP guide missing `{editor}`");
     }
-    let metrics = read_repo_file("docs/operations/metrics-and-troubleshooting.md");
+    let metrics = read_repo_file("docs/how-to/monitor-metrics-and-troubleshoot.md");
     #[rustfmt::skip]
     let metric_tokens = [
         "orgfmt_lsp_requests_total", "orgfmt_lsp_request_duration_seconds",
         "orgfmt_lsp_diagnostics_published_total", "ORG_LSP_TELEMETRY_DIR",
     ];
     for token in metric_tokens {
-        assert!(metrics.contains(token), "metrics runbook missing `{token}`");
+        assert!(metrics.contains(token), "metrics guide missing `{token}`");
     }
-    let glossary = read_repo_file("docs/glossary.md");
+    let glossary = read_repo_file("docs/reference/glossary.md");
     for term in [
         "Language Server Protocol",
         "16-Bit Unicode Transformation Format",
@@ -417,10 +437,10 @@ fn lsp_cookbook_metrics_runbook_and_glossary_meet_contract() {
     }
 }
 
-/// Verifies shell completion documentation across power-user, installation, reference, usage.org, and README.org (`ORGFMT-WP-37`).
+/// Verifies shell completion documentation across scripting, installation, reference, usage.org, and README.org (`ORGFMT-WP-37`).
 #[test]
 fn shell_completion_docs_cover_bash_zsh_fish_and_dynamic_domains() {
-    let power_user = read_repo_file("docs/user/power-user-and-scripting.md");
+    let power_user = read_repo_file("docs/how-to/script-and-automate.md");
     #[rustfmt::skip]
     let pu_tokens = [
         "eval \"$(org --completions zsh)\"", "org --completions fish | source",
@@ -429,27 +449,27 @@ fn shell_completion_docs_cover_bash_zsh_fish_and_dynamic_domains() {
     for token in pu_tokens {
         assert!(power_user.contains(token), "missing `{token}`");
     }
-    let install = read_repo_file("docs/operations/installation.md");
+    let install = read_repo_file("docs/how-to/install-org.md");
     #[rustfmt::skip]
     let inst_tokens = [
         "eval \"$(org --completions zsh)\"", "org --completions fish | source",
         "eval \"$(org --completions bash)\"",
     ];
     for token in inst_tokens {
-        assert!(install.contains(token), "installation.md missing `{token}`");
+        assert!(install.contains(token), "install-org.md missing `{token}`");
     }
-    assert!(read_repo_file("docs/user/reference.md").contains("org complete"));
+    assert!(read_repo_file("docs/reference/cli-and-rules.md").contains("org complete"));
     let usage_org = read_repo_file("docs/user/usage.org");
     assert!(usage_org.contains("eval \"$(org --completions zsh)\""));
     assert!(usage_org.contains("org --completions fish | source"));
     assert!(read_repo_file("README.org").contains("eval \"$(org --completions zsh)\""));
 }
 
-/// Verifies `docs/developer/architecture.md` and `docs/technical/architecture.org` contain 12 `arc42` sections and 4 Mermaid views.
+/// Verifies `docs/explanation/architecture.md` and `docs/technical/architecture.org` contain 12 `arc42` sections and 4 Mermaid views.
 #[test]
 fn architecture_md_and_org_contain_twelve_arc42_sections_and_four_mermaid_diagrams() {
     for rel in [
-        "docs/developer/architecture.md",
+        "docs/explanation/architecture.md",
         "docs/technical/architecture.org",
     ] {
         let content = read_repo_file(rel);

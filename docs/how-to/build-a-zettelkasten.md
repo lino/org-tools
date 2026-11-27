@@ -21,7 +21,7 @@ You can maintain a disciplined slip-box note network across multiple vaults with
 
 ## Prerequisites
 
-- `org` installed on your workstation (see [Five-Minute Quickstart](../user/quickstart.md)).
+- `org` installed on your workstation (see [Your First Five Minutes](../tutorials/getting-started.md)).
 - An `.org-tools.toml` file configuring `[roam.directories]` and `[capture.templates.<name>]`.
 
 ## Steps

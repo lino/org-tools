@@ -3,58 +3,24 @@ Copyright (C) 2026 org-tools contributors
 SPDX-License-Identifier: GPL-3.0-or-later
 -->
 
-# Configuration Guide
+# Configure `.org-tools.toml`
 
 ## Overview
 
 **What you will learn:**
 
-- Why `org-tools` ships conservative defaults and what problems `.org-tools.toml` solves.
-- How global, workspace, per-vault, environment, and CLI settings layer together.
-- How to set up personal defaults, shared workspace rules, and vault-specific overrides.
+- How to create personal defaults in `~/.config/org-tools/config.toml`.
+- How to configure shared formatting, lint hygiene, and named vaults in workspace `.org-tools.toml`.
+- How to add per-vault overrides and verify merged capture templates.
 
-`org-tools` requires zero configuration to format, lint, query, or update standard Org-mode files.
-Out of the box, every rule mirrors vanilla Emacs Org-mode so running `org` never imposes unexpected style rewrites.
-Adding `.org-tools.toml` unlocks opinionated team formatting, named multi-vault routing, custom TODO workflows, and authoring hygiene checks.
-
-### Why Configure `org-tools`
-
-Creating a declarative `.org-tools.toml` file solves four recurring pain points across editors, terminals, and CI pipelines:
-
-- **Consistent Formatting Across Tools**: Every contributor, Language Server (`org lsp`), Model Context Protocol client (`org mcp`), and CI check shares identical formatting and lint rules.
-- **Zero-Path Vault Switching**: Registering `[roam.directories]` once lets you run `org next --roam-dir work` from anywhere instead of typing long directory paths.
-- **Stricter Knowledge Hygiene**: Opt-in lint rules (`W038`, `W039`, `I008`) prevent tasks inside Zettelkasten notes, noisy `#+DATE:` headers, and oversized table cells.
-- **Custom Workflows Without Emacs**: Fallback `[todo]` sequences, `[capture.templates.<name>]` scaffolds, and `[landscapes.<slug>]` filters adapt `org` to your exact domain.
-
-### How Configuration Layers Merge
-
-`org-tools` resolves settings hierarchically from general defaults down to specific overrides.
-Later layers overwrite scalar settings from earlier layers while preserving unrelated tables.
-
-```mermaid
-flowchart LR
-    Defaults["1. Built-In Defaults"] --> Global["2. Global Config (org-tools/config.toml)"]
-    Global --> Workspace["3. Ancestor .org-tools.toml Chain"]
-    Workspace --> Vault["4. Vault <roam_dir>/.org-tools.toml"]
-    Vault --> Env["5. Environment Variables"]
-    Env --> CLI["6. CLI Flags (--config, --roam-dir)"]
-```
-
-| Layer | Source                                                                       | Typical Use                                                       |
-| ----- | ---------------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| `1`   | Built-in Emacs-compatible defaults                                           | Safe zero-config operation on any `.org` file.                    |
-| `2`   | `$ORG_TOOLS_CONFIG` or `$XDG_CONFIG_HOME/org-tools/config.toml`              | Personal `editor` command and personal formatting preferences.    |
-| `3`   | Ancestor `.org-tools.toml` files (merged from outermost to current folder)   | Shared `[roam.directories]`, `[format]`, `[lint]`, `[landscapes]`.|
-| `4`   | Per-vault `<roam_dir>/.org-tools.toml`                                       | Vault-specific `[todo]` sequences or capture templates.           |
-| `5`   | Runtime environment variables (`ORG_ROAM_DIRECTORIES`, `ORG_TAG_COLUMN`)     | CI runner overrides, container mounts, and shell profiles.        |
-| `6`   | Command-line flags (`--config`, `--roam-dir`, `--id-scope`, `--no-cache`)    | One-off command overrides (`--config` replaces layers `2..4`).    |
-
-For every available table, key, type, and default value, see the [Configuration Reference](configuration-reference.md).
+Adding `.org-tools.toml` unlocks team formatting rules, named multi-vault routing, custom TODO workflows, and authoring hygiene checks.
+To understand how the six configuration layers merge and expand paths, read [Configuration Layering & Scope](../explanation/configuration-layering.md).
+For every available table, key, type, and default value, see the [Configuration Reference](../reference/configuration.md).
 
 ## Prerequisites
 
-- `org` installed on your `PATH` (see [Five-Minute Quickstart](quickstart.md)).
-- Optional: An Org workspace structured following [Workspace & Directory Structure](directory-structure.md).
+- `org` installed on your `PATH` (see [Your First Five Minutes](../tutorials/getting-started.md)).
+- Optional: A multi-vault workspace (see [Build Your First Multi-Vault Workspace](../tutorials/build-your-first-workspace.md)).
 
 ## Steps
 
@@ -160,7 +126,7 @@ ORG_ROAM_DIRECTORIES="work=/tmp/work_vault,private=/tmp/priv_vault" org next --r
 
 | Symptom                                              | Cause                                                           | Fix                                                                               |
 | ---------------------------------------------------- | --------------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| `error parsing .../.org-tools.toml` (exit code `2`)  | Syntax error or wrong value type in TOML file                   | Check the reported line against the [Configuration Reference](configuration-reference.md) |
+| `error parsing .../.org-tools.toml` (exit code `2`)  | Syntax error or wrong value type in TOML file                   | Check the reported line against the [Configuration Reference](../reference/configuration.md) |
 | Custom `[todo]` state is ignored in a specific file  | That `.org` file defines its own `#+TODO:` or `#+SETUPFILE:`    | Add the state to the file's `#+TODO:` line, which overrides `[todo]` fallback     |
 | Global `config.toml` is not picked up                | `$XDG_CONFIG_HOME` points to a custom directory                 | Place `org-tools/config.toml` inside `$XDG_CONFIG_HOME` or set `ORG_TOOLS_CONFIG` |
 | Relative vault path points to the wrong subfolder    | Path was written relative to `cwd` instead of the config folder | Anchor relative paths in `.org-tools.toml` to the directory containing that file  |

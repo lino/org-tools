@@ -19,7 +19,7 @@ You can inspect, export, and validate every JSON payload without cloning the sou
 
 ## Prerequisites
 
-- `org` installed on your workstation or CI runner (see [Five-Minute Quickstart](quickstart.md)).
+- `org` installed on your workstation or CI runner (see [Your First Five Minutes](../tutorials/getting-started.md)).
 - Optional: `jq` or a JSON Schema validator (such as `check-jsonschema` or `ajv-cli`) for pipeline checks.
 
 ## Steps
@@ -66,7 +66,7 @@ mutation      schemas/org-mutation-output.schema.json   Uniform MutationResult e
 ## Power-User & Scripting Options
 
 Export the entire schema catalog as JSON via `org schema --list --format json` and dump every schema file in one shell loop.
-See [Power-User & Scripting](power-user-and-scripting.md), [CLI & Rule Reference](reference.md), and the [Glossary](../glossary.md) for details:
+See [Script Pipelines and Completions](script-and-automate.md), [JSON Schema Catalog](../reference/json-schemas.md), and the [Glossary](../reference/glossary.md) for details:
 
 ```sh
 # Export every registered schema into ./exported-schemas/ using jq

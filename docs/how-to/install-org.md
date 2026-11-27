@@ -138,7 +138,7 @@ $ echo $?
 
 ## Power-User & Scripting Options
 
-Operators can override target installation directories using `INSTALL_BIN_DIR`, `INSTALL_MAN_DIR`, and `CARGO_INSTALL_ROOT`. You can also run the GitHub Container Registry (`GHCR`) image directly without installing host packages. Consult the [Docker & MCP Runtime Guide](docker-and-mcp-runtime.md) and the [Glossary and Abbreviations](../glossary.md) for container and terminology details.
+Operators can override target installation directories using `INSTALL_BIN_DIR`, `INSTALL_MAN_DIR`, and `CARGO_INSTALL_ROOT`. You can also run the GitHub Container Registry (`GHCR`) image directly without installing host packages. Consult [Run in Rootless Containers](run-in-containers.md) and the [Glossary](../reference/glossary.md) for container and terminology details.
 
 ```sh
 # Run containerized org without installing a local binary

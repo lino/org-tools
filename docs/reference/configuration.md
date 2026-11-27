@@ -6,7 +6,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
 # Configuration Reference
 
 This page lists every `.org-tools.toml` table, key, accepted value, built-in capture template, interpolation variable, and environment variable in `org-tools`.
-For a guided walkthrough explaining why and how to layer these settings, read the [Configuration Guide](configuration.md) and [Workspace & Directory Structure](directory-structure.md).
+For step-by-step setup and design rationale, see [Configure `.org-tools.toml`](../how-to/configure-org-tools.md) and [Configuration Layering & Scope](../explanation/configuration-layering.md).
 
 ## Discovery, Precedence & Path Expansion
 

@@ -358,7 +358,7 @@ It enforces workspace path confinement via `mcp/confinement.rs` and queries `Wor
 
 ## 9. Architecture Decisions
 
-See the [Architecture Decisions](decisions.md) catalog for full context and trade-offs across `ADR-0001` through `ADR-0010`:
+See the [Architecture Decisions](architecture-decisions.md) catalog for full context and trade-offs across `ADR-0001` through `ADR-0010`:
 
 | ID         | Decision Summary                                                                                   |
 | ---------- | -------------------------------------------------------------------------------------------------- |
@@ -411,4 +411,4 @@ See the [Architecture Decisions](decisions.md) catalog for full context and trad
 | `SourceFile`       | In-memory UTF-8 buffer of an `.org` file with precomputed line-start byte offsets.                       |
 | `WorkspaceCache`   | Incremental SQLite WAL and SQLite FTS5 index stored at `.cache/org-cache.db`.                            |
 
-See the complete [Glossary and Abbreviations](../glossary.md) for all domain and protocol definitions.
+See the complete [Glossary and Abbreviations](../reference/glossary.md) for all domain and protocol definitions.

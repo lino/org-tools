@@ -1371,9 +1371,9 @@ org schema mutation -o build/schemas/org-mutation-output.schema.json
 Native Unix =roff= manual pages are shipped in =man/org.1= (=man 1 org=) and
 =man/org-tools.toml.5= (=man 5 org-tools.toml=).
 
-The Three-Manual Zensical documentation site ([[file:../../zensical.toml][zensical.toml]]) organizes guides
-into the [[file:quickstart.md][User Manual]], [[file:../cookbook/index.md][Cookbook]], [[file:../operations/index.md][Operator Manual]], [[file:../developer/index.md][Developer Manual]], and
-[[file:../glossary.md][Glossary]] (=mise run docs:build= / =uvx zensical build --strict=).
+The Diátaxis Zensical documentation site ([[file:../../zensical.toml][zensical.toml]]) organizes docs
+into [[file:../tutorials/index.md][Tutorials]], [[file:../how-to/index.md][How-to Guides]], [[file:../reference/index.md][Reference]], [[file:../explanation/index.md][Explanation]], and
+the [[file:../reference/glossary.md][Glossary]] (=mise run docs:build= / =uvx zensical build --strict=).
 
 * Archive (=org archive=)
 

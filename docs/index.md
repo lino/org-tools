@@ -10,24 +10,23 @@ SPDX-License-Identifier: GPL-3.0-or-later
 **What you will learn:**
 
 - What the standalone `org` Command-Line Interface (CLI) does for Org-mode workspaces without requiring Emacs.
-- Why individuals, teams, and AI agents use `org-tools` for fast formatting, querying, and task mutations.
-- Which manual to read based on your role as an end user, systems operator, or Rust contributor.
+- How this documentation is organized into the four Diátaxis quadrants: Tutorials, How-to Guides, Reference, and Explanation.
+- Where to start based on whether you are learning, solving a task, looking up a fact, or studying design trade-offs.
 
 `org-tools` provides a single, pure-Rust binary (`org`) for linting, formatting, querying, updating, clocking, and exporting `.org` files.
 It runs in milliseconds on local workstations, inside Continuous Integration (CI) pipelines, and inside isolated containers.
 Every rule and mutator follows the authoritative Org-mode specification while keeping literal code blocks safe.
 
-## Choose Your Manual
+## Navigate by Diátaxis Quadrant
 
-This documentation site is organized into three role-specific manuals, a goal-oriented Cookbook, and a shared Glossary:
+This documentation follows the [Diátaxis](https://diataxis.fr/) framework, separating learning, task execution, factual lookup, and conceptual understanding:
 
-| Manual or Section                         | Target Audience                 | What You Will Find                                                                                              |
-| ----------------------------------------- | ------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| [User Manual](user/quickstart.md)         | End users & power users         | Quickstart, vault directory layout, `.org-tools.toml` configuration, formatting, querying, mutations, and schemas. |
-| [Cookbook](cookbook/index.md)             | Task, knowledge & CI builders   | Step-by-step recipes for Getting Things Done (GTD), Zettelkasten notes, Model Context Protocol (MCP), and CI.   |
-| [Operator Manual](operations/index.md)    | Systems operators & release eng | Multi-OS installation, container & MCP sandboxing, GoReleaser v2 runbooks, and Prometheus metrics.              |
-| [Developer Manual](developer/index.md)    | Contributors & Rust integrators | Workspace crate map, 12-section `arc42` architecture, Red-to-Green Test-Driven Development (TDD), and ADRs.     |
-| [Glossary and Abbreviations](glossary.md) | All readers                     | Alphabetical definitions and plain-language expansions for every Org-mode and protocol acronym.                 |
+| Quadrant                              | Orientation   | When to Read It                                                                                         |
+| ------------------------------------- | ------------- | ------------------------------------------------------------------------------------------------------- |
+| [Tutorials](tutorials/index.md)       | Learning      | You are new to `org-tools` and want a guided, step-by-step lesson with concrete milestones.             |
+| [How-to Guides](how-to/index.md)      | Task          | You have a specific goal, such as setting up GTD, Zettelkasten, MCP, LSP, CI, containers, or releases.  |
+| [Reference](reference/index.md)       | Information   | You need exact CLI flags, exit codes, rule IDs, `.org-tools.toml` keys, JSON schemas, or glossary terms. |
+| [Explanation](explanation/index.md)   | Understanding | You want to understand multi-vault design, config layering, `arc42` architecture, or design decisions.  |
 
 ## Core Capabilities at a Glance
 
@@ -44,11 +43,9 @@ This documentation site is organized into three role-specific manuals, a goal-or
     The tool requires zero external database servers, background processes, or runtime interpreters.
     All operations run against local `.org` files and an incremental SQLite cache located at `.cache/org-cache.db`.
 
-## Quick Navigation by Goal
+## Quick Paths by Goal
 
-- **Install `org` and run your first command**: Start with the [Five-Minute Quickstart](user/quickstart.md) or [Multi-Platform Installation](operations/installation.md).
-- **Organize vaults and configure `.org-tools.toml`**: Read [Workspace & Directory Structure](user/directory-structure.md) and the [Configuration Guide](user/configuration.md).
-- **Clean up tables, drawers, and tags**: Read [Formatting & Linting](user/formatting-and-linting.md).
-- **Search tasks and build daily agendas**: Read [Querying & Agenda Views](user/querying-and-agenda.md) and the [GTD Cookbook](cookbook/gtd.md).
-- **Connect an AI assistant via `org mcp`**: Follow the [AI Assistants & MCP Server Cookbook](cookbook/mcp-server.md).
-- **Look up flags, settings, exit codes, and manpages**: Open the [Configuration Reference](user/configuration-reference.md) and [CLI & Rule Reference](user/reference.md).
+- **New to `org-tools`?**: Start with [Your First Five Minutes](tutorials/getting-started.md) or [Build Your First Multi-Vault Workspace](tutorials/build-your-first-workspace.md).
+- **Solve a task right now**: Browse [Install and Verify `org`](how-to/install-org.md), [Manage Tasks with GTD](how-to/manage-tasks-with-gtd.md), or [Connect AI Assistants (MCP)](how-to/connect-ai-assistants-mcp.md).
+- **Look up an option or rule**: Open the [CLI & Rule Reference](reference/cli-and-rules.md), [Configuration Reference](reference/configuration.md), or [Glossary](reference/glossary.md).
+- **Understand the architecture**: Read [Workspace & Multi-Vault Design](explanation/workspace-and-vault-design.md) and [System Architecture (`arc42`)](explanation/architecture.md).

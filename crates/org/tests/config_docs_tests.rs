@@ -29,11 +29,11 @@ fn read_repo_file(rel_path: &str) -> String {
         .unwrap_or_else(|e| panic!("expected {} to be readable: {e}", full.display()))
 }
 
-/// Verifies `docs/user/configuration-reference.md` documents every TOML section, built-in template,
+/// Verifies `docs/reference/configuration.md` documents every TOML section, built-in template,
 /// template variable, and runtime environment variable.
 #[test]
 fn configuration_reference_covers_all_toml_tables_templates_and_env_vars() {
-    let reference = read_repo_file("docs/user/configuration-reference.md");
+    let reference = read_repo_file("docs/reference/configuration.md");
     for section in [
         "[format]",
         "[lint]",
@@ -147,30 +147,30 @@ fn configuration_reference_covers_all_toml_tables_templates_and_env_vars() {
     }
 }
 
-/// Verifies `docs/user/configuration.md` explains hierarchical layering and links to the reference.
+/// Verifies `docs/explanation/configuration-layering.md` explains hierarchical layering and links to the reference.
 #[test]
 fn configuration_guide_explains_hierarchy_and_links_to_reference() {
-    let guide = read_repo_file("docs/user/configuration.md");
+    let guide = read_repo_file("docs/explanation/configuration-layering.md");
     for token in [
         "org-tools/config.toml",
         ".org-tools.toml",
         "[roam.directories]",
-        "configuration-reference.md",
-        "directory-structure.md",
+        "../reference/configuration.md",
+        "workspace-and-vault-design.md",
         "flowchart",
     ] {
         assert!(
             guide.contains(token),
-            "configuration.md missing expected token `{token}`"
+            "configuration-layering.md missing expected token `{token}`"
         );
     }
 }
 
-/// Verifies `docs/user/directory-structure.md` covers all 5 base GTD files, 4 core subdirectories,
+/// Verifies `docs/explanation/workspace-and-vault-design.md` covers all 5 base GTD files, 4 core subdirectories,
 /// companion template folders, and dynamic `:agenda:` filetag pruning.
 #[test]
 fn directory_structure_guide_covers_opinionated_vault_layout_and_base_gtd_files() {
-    let guide = read_repo_file("docs/user/directory-structure.md");
+    let guide = read_repo_file("docs/explanation/workspace-and-vault-design.md");
     for base_file in BASE_GTD_FILENAMES {
         assert!(
             guide.contains(base_file),

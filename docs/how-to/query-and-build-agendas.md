@@ -19,7 +19,7 @@ You can inspect daily agendas, `org-habit` consistency streaks, and property rol
 
 ## Prerequisites
 
-- `org` installed on your system (see [Five-Minute Quickstart](quickstart.md)).
+- `org` installed on your system (see [Your First Five Minutes](../tutorials/getting-started.md)).
 - An Org workspace containing `.org` files with TODO keywords, tags, or planning timestamps (`SCHEDULED:`, `DEADLINE:`).
 - Optional: `[agenda]` and `[todo]` settings in `.org-tools.toml`.
 
@@ -70,7 +70,7 @@ Agenda (2026-04-06 .. 2026-04-07)
 ## Power-User & Scripting Options
 
 Emit `--format locator` to pipe matched entries into `org update`, `org show`, or `org refile`, or emit `--format json` for `jq`.
-See the [Getting Things Done (GTD) Cookbook](../cookbook/gtd.md) and [JSON Schemas & Contracts](schemas.md) for output schemas:
+See [Manage Tasks with GTD](manage-tasks-with-gtd.md) and [JSON Schema Catalog](../reference/json-schemas.md) for output schemas:
 
 ```sh
 # Pipe overdue TODO locators directly into set-scheduled to reschedule them to today

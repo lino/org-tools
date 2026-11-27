@@ -242,7 +242,7 @@ fn fritz_toml_defines_orgfmt_hub_workspace_and_rulesets() {
         .expect("[workspace] table required");
     assert_eq!(ws["mode"].as_str(), Some("hub"));
     assert_eq!(ws["project"].as_str(), Some("orgfmt"));
-    assert_eq!(ws["backend"].as_str(), Some("metrorg"));
+    assert_eq!(ws["backend"].as_str(), Some("org"));
     assert_eq!(ws["hub_env_var"].as_str(), Some("BABELSBERG_HUB"));
     assert_eq!(ws["local_plan_dir"].as_str(), Some(".plan"));
     assert_eq!(ws["metrorg_bin_env_var"].as_str(), Some("METRORG_BIN"));

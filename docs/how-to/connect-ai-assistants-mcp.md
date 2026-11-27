@@ -21,7 +21,7 @@ Your notes stay clean while your AI assistant gains full context across your vau
 
 ## Prerequisites
 
-- `org` installed on your workstation or container host (see [Multi-Platform Installation](../operations/installation.md)).
+- `org` installed on your workstation or container host (see [Install and Verify `org`](install-org.md)).
 - An MCP-compatible client such as Antigravity, Claude Code, Claude Desktop, Cursor, or Zed.
 - An Org workspace directory with an `.org-tools.toml` configuration file.
 

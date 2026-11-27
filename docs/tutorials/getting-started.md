@@ -3,7 +3,7 @@ Copyright (C) 2026 org-tools contributors
 SPDX-License-Identifier: GPL-3.0-or-later
 -->
 
-# Five-Minute Quickstart
+# Your First Five Minutes with `org`
 
 ## Overview
 
@@ -15,12 +15,12 @@ SPDX-License-Identifier: GPL-3.0-or-later
 
 Getting started with a new command-line tool should take minutes rather than hours of configuration.
 `org` ships with sensible defaults that match Emacs Org-mode right out of the box.
-You can check files, query tasks, and capture notes immediately from any terminal.
+In this lesson, you will install `org`, create a sample task file, and run your first formatting and query commands.
 
 ## Prerequisites
 
 - A macOS, Linux, or Windows terminal (`bash`, `zsh`, `fish`, or PowerShell).
-- Homebrew, Cargo, Docker, or a prebuilt release archive (see [Multi-Platform Installation](../operations/installation.md)).
+- Homebrew, Cargo, Docker, or a prebuilt release archive (see [Install and Verify `org`](../how-to/install-org.md)).
 - A directory containing at least one `.org` file (or create the sample file in Step 2).
 
 ## Steps
@@ -79,7 +79,7 @@ $ echo $?
 ## Power-User & Scripting Options
 
 Chain `org query` with `org update` over standard streams (`stdin`/`stdout`) using universal `OrgLocator` addresses (`--format locator`).
-Consult [Power-User & Scripting](power-user-and-scripting.md) and the [Glossary](../glossary.md) for pipeline details:
+Consult [Script Pipelines and Completions](../how-to/script-and-automate.md) and the [Glossary](../reference/glossary.md) for pipeline details:
 
 ```sh
 # Preview marking all @writing tasks as DONE without modifying files on disk

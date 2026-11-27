@@ -19,7 +19,7 @@ Protected literal blocks (`src`, `example`, `quote`, `verse`, `export`, `center`
 
 ## Prerequisites
 
-- `org` installed on your workstation or CI runner (see [Five-Minute Quickstart](quickstart.md)).
+- `org` installed on your workstation or CI runner (see [Your First Five Minutes](../tutorials/getting-started.md)).
 - One or more `.org` files or a workspace directory to check.
 - Optional: An `.org-tools.toml` configuration file in your project root.
 
@@ -74,7 +74,7 @@ $ echo $?
 ## Power-User & Scripting Options
 
 Emit machine-readable diagnostics with `--format json` (validated against `org schema diagnostic`) or pipe buffer text over `stdin`.
-See the [CLI & Rule Reference](reference.md), [Configuration Reference](configuration-reference.md), and [JSON Schemas & Contracts](schemas.md) for every rule ID:
+See the [CLI & Rule Reference](../reference/cli-and-rules.md), [Configuration Reference](../reference/configuration.md), and [JSON Schema Catalog](../reference/json-schemas.md) for every rule ID:
 
 ```sh
 # Filter only error-severity diagnostics with jq

@@ -87,7 +87,7 @@ $ echo $?
 
 ## Power-User & Scripting Options
 
-Pass the global `--no-cache` flag when mounting a workspace volume read-only (`-v "$PWD:/workspace:ro"`) so `org` never creates `.cache/org-cache.db`. You can also set `ORG_TOOLS_CONFIG` to load a shared `.org-tools.toml` outside the mounted directory. See the [MCP Server Cookbook](../cookbook/mcp-server.md) and the [Glossary and Abbreviations](../glossary.md) for client integration patterns.
+Pass the global `--no-cache` flag when mounting a workspace volume read-only (`-v "$PWD:/workspace:ro"`) so `org` never creates `.cache/org-cache.db`. You can also set `ORG_TOOLS_CONFIG` to load a shared `.org-tools.toml` outside the mounted directory. See [Connect AI Assistants (MCP)](connect-ai-assistants-mcp.md) and the [Glossary](../reference/glossary.md) for client integration patterns.
 
 ```sh
 # Execute read-only MCP queries over a read-only bind mount without SQLite disk writes

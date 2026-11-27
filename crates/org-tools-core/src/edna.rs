@@ -12,6 +12,7 @@
 //! Spec: <https://www.nongnu.org/org-edna-el/>
 
 mod actions;
+pub mod batch;
 mod eval;
 mod graph;
 mod parser;
@@ -25,8 +26,9 @@ pub use eval::{
     blocking_details, is_blocked, resolve_finder_targets, BlockerDetail, EdnaContext, EdnaTarget,
 };
 pub use graph::{
-    collect_resolved_targets, find_entry_blocker_cycle, merge_blocker_id, merge_trigger_id,
-    remove_blocker_id, remove_trigger_id, would_create_blocker_cycle, GraphNode,
+    collect_resolved_targets, existing_trigger_states_for_target, find_entry_blocker_cycle,
+    merge_blocker_id, merge_trigger_id, remove_blocker_id, remove_trigger_id,
+    would_create_blocker_cycle, GraphNode,
 };
 pub use parser::{
     extract_dependency_ids, format_edna_exprs, parse_edna, Action, Condition, EdnaExpr,

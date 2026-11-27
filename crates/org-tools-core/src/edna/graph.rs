@@ -340,6 +340,37 @@ pub fn merge_trigger_id(existing: Option<&str>, blocked_id: &str, trigger_state:
     format_edna_exprs(&flat)
 }
 
+/// Returns all explicit `todo!(...)` trigger states currently targeting `target_id` in `existing`.
+pub fn existing_trigger_states_for_target(existing: Option<&str>, target_id: &str) -> Vec<String> {
+    let Some(raw) = existing.map(str::trim).filter(|s| !s.is_empty()) else {
+        return Vec::new();
+    };
+    let (exprs, errors) = parse_edna(raw);
+    if !errors.is_empty() || exprs.is_empty() {
+        return Vec::new();
+    }
+    let mut states = Vec::new();
+    for clause in split_into_clauses(exprs) {
+        let targets_id = clause.iter().any(|expr| {
+            matches!(
+                expr,
+                EdnaExpr::Finder(Finder::Ids(ids)) if ids.iter().any(|id| id == target_id)
+            )
+        });
+        if !targets_id {
+            continue;
+        }
+        for expr in clause {
+            if let EdnaExpr::Action(Action::Todo(st)) = expr {
+                if !states.iter().any(|s: &String| s.eq_ignore_ascii_case(&st)) {
+                    states.push(st);
+                }
+            }
+        }
+    }
+    states
+}
+
 /// Removes `blocked_id` from `:TRIGGER:`, returning `None` when no trigger clauses remain.
 pub fn remove_trigger_id(existing: Option<&str>, blocked_id: &str) -> Option<String> {
     let raw = existing.map(str::trim).filter(|s| !s.is_empty())?;

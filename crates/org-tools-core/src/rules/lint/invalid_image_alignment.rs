@@ -8,6 +8,7 @@
 //! Valid `:align` values: `left`, `center`, `right`.
 //! Valid `:center` value: `t`.
 
+use super::ascii::{after_ascii, starts_with_ascii_ci};
 use crate::diagnostic::{Diagnostic, Severity};
 use crate::rules::{LintContext, LintRule};
 
@@ -39,10 +40,9 @@ impl LintRule for InvalidImageAlignment {
         for line in ctx.source.content.split('\n') {
             let raw = line.strip_suffix('\r').unwrap_or(line);
             let trimmed = raw.trim_start();
-            let upper = trimmed.to_uppercase();
 
-            if upper.starts_with("#+ATTR_ORG:") {
-                let rest = &trimmed[11..];
+            if starts_with_ascii_ci(trimmed, "#+ATTR_ORG:") {
+                let rest = after_ascii(trimmed, 11);
 
                 // Check :align value.
                 if let Some(align_pos) = rest.find(":align") {

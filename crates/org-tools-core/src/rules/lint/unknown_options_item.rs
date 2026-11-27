@@ -8,6 +8,7 @@
 //!
 //! Options are `key:value` pairs. Known keys are from the org export framework.
 
+use super::ascii::{after_ascii, starts_with_ascii_ci};
 use crate::diagnostic::{Diagnostic, Severity};
 use crate::rules::{LintContext, LintRule};
 
@@ -85,13 +86,10 @@ impl LintRule for UnknownOptionsItem {
             let trimmed = raw.trim_start();
 
             // Case-insensitive match for #+OPTIONS:
-            let has_options = trimmed.len() >= 10
-                && trimmed.as_bytes()[0] == b'#'
-                && trimmed.as_bytes()[1] == b'+'
-                && trimmed[2..10].eq_ignore_ascii_case("OPTIONS:");
+            let has_options = starts_with_ascii_ci(trimmed, "#+OPTIONS:");
 
             if has_options {
-                let rest = trimmed[10..].trim();
+                let rest = after_ascii(trimmed, 10).trim();
                 // Parse key:value pairs.
                 for item in rest.split_whitespace() {
                     if let Some(colon_pos) = item.find(':') {

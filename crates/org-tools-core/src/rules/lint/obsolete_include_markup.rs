@@ -1,6 +1,7 @@
 // Copyright (C) 2026 org-tools contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+use super::ascii::{after_ascii, starts_with_ascii_ci};
 use crate::diagnostic::{Diagnostic, Severity};
 use crate::rules::{LintContext, LintRule};
 
@@ -52,12 +53,9 @@ impl LintRule for ObsoleteIncludeMarkup {
             let trimmed = raw.trim_start();
 
             // Safe byte-level check: #+INCLUDE: is pure ASCII.
-            let has_include = trimmed.len() >= 10
-                && trimmed.as_bytes()[0] == b'#'
-                && trimmed.as_bytes()[1] == b'+'
-                && trimmed[2..10].eq_ignore_ascii_case("INCLUDE:");
+            let has_include = starts_with_ascii_ci(trimmed, "#+INCLUDE:");
             if has_include {
-                let rest = trimmed[10..].trim();
+                let rest = after_ascii(trimmed, 10).trim();
                 // The path is typically in quotes. Find the end of the path.
                 if let Some(after_open_quote) = rest.strip_prefix('"') {
                     if let Some(close_quote) = after_open_quote.find('"') {

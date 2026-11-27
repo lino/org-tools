@@ -3,6 +3,7 @@
 
 use std::path::Path;
 
+use super::ascii::{after_ascii, starts_with_ascii_ci};
 use crate::diagnostic::{Diagnostic, Severity};
 use crate::rules::{LintContext, LintRule};
 
@@ -49,13 +50,10 @@ impl LintRule for NonExistentSetupfile {
             let trimmed = raw.trim_start();
 
             // Case-insensitive match for #+SETUPFILE:
-            let has_setupfile = trimmed.len() >= 12
-                && trimmed.as_bytes()[0] == b'#'
-                && trimmed.as_bytes()[1] == b'+'
-                && trimmed[2..12].eq_ignore_ascii_case("SETUPFILE:");
+            let has_setupfile = starts_with_ascii_ci(trimmed, "#+SETUPFILE:");
 
             if has_setupfile {
-                let path_str = trimmed[12..].trim();
+                let path_str = after_ascii(trimmed, 12).trim();
                 // Remove quotes if present.
                 let path_str = path_str
                     .strip_prefix('"')

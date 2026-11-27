@@ -12,6 +12,7 @@
 //!
 //! org-tools does *not* evaluate formulas — only syntactic validity is checked.
 
+use super::ascii::{after_ascii, starts_with_ascii_ci};
 use crate::diagnostic::{Diagnostic, Severity};
 use crate::rules::format::regions::{is_protected, protected_regions};
 use crate::rules::{LintContext, LintRule};
@@ -115,11 +116,8 @@ fn strip_tblfm_prefix(line: &str) -> Option<&str> {
     if line.len() < 9 {
         return None;
     }
-    if line.as_bytes()[0] != b'#' || line.as_bytes()[1] != b'+' {
-        return None;
-    }
-    if line[2..8].eq_ignore_ascii_case("TBLFM:") {
-        Some(line[8..].trim())
+    if starts_with_ascii_ci(line, "#+TBLFM:") {
+        Some(after_ascii(line, 8).trim())
     } else {
         None
     }

@@ -1,6 +1,7 @@
 // Copyright (C) 2026 org-tools contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+use super::ascii::{after_ascii, starts_with_ascii_ci};
 use crate::diagnostic::{Diagnostic, Severity};
 use crate::rules::{LintContext, LintRule};
 
@@ -122,12 +123,11 @@ impl LintRule for SuspiciousLanguage {
         for line in ctx.source.content.split('\n') {
             let raw = line.strip_suffix('\r').unwrap_or(line);
             let trimmed = raw.trim_start();
-            let lower = trimmed.to_ascii_lowercase();
-            let is_src_begin =
-                lower.starts_with("#+begin_src ") || lower.starts_with("#+begin_src\t");
+            let is_src_begin = starts_with_ascii_ci(trimmed, "#+begin_src")
+                && matches!(trimmed.as_bytes().get(11), Some(b' ') | Some(b'\t'));
 
             if is_src_begin {
-                let lang = trimmed["#+begin_src".len()..]
+                let lang = after_ascii(trimmed, 11)
                     .split_whitespace()
                     .next()
                     .unwrap_or("");

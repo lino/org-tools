@@ -1,6 +1,7 @@
 // Copyright (C) 2026 org-tools contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+use super::ascii::{after_ascii, starts_with_ascii_ci};
 use crate::diagnostic::{Diagnostic, Severity};
 use crate::rules::{LintContext, LintRule};
 
@@ -36,13 +37,11 @@ impl LintRule for MissingSrcLanguage {
             let raw = line.strip_suffix('\r').unwrap_or(line);
             let trimmed = raw.trim_start();
 
-            let lower = trimmed.to_ascii_lowercase();
-            let is_src_begin = lower == "#+begin_src"
-                || lower.starts_with("#+begin_src ")
-                || lower.starts_with("#+begin_src\t");
+            let is_src_begin = starts_with_ascii_ci(trimmed, "#+begin_src")
+                && matches!(trimmed.as_bytes().get(11), None | Some(b' ') | Some(b'\t'));
 
             if is_src_begin {
-                let after = trimmed["#+begin_src".len()..].trim();
+                let after = after_ascii(trimmed, 11).trim();
 
                 if after.is_empty() {
                     let (line_num, col) = ctx.source.line_col(offset);

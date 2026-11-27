@@ -153,7 +153,7 @@ fn find_preamble_filetags_line(lines: &[&str]) -> Option<usize> {
             break;
         }
         let trimmed = line.trim();
-        if trimmed.len() >= 11 && trimmed[..11].eq_ignore_ascii_case("#+filetags:") {
+        if crate::rules::lint::ascii::starts_with_ascii_ci(trimmed, "#+filetags:") {
             return Some(idx);
         }
     }
@@ -180,7 +180,7 @@ fn find_filetags_insert_index(lines: &[&str]) -> usize {
         if line.starts_with('*') {
             break;
         }
-        if trimmed.len() >= 8 && trimmed[..8].eq_ignore_ascii_case("#+title:") {
+        if crate::rules::lint::ascii::starts_with_ascii_ci(trimmed, "#+title:") {
             after_drawer_or_title = idx + 1;
         }
     }

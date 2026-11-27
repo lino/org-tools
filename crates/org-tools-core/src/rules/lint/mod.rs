@@ -4,6 +4,7 @@
 //! Lint rules (`E`, `W`, and `I` series) inspecting Org-mode documents.
 
 pub mod affiliated_keyword_placement;
+pub(crate) mod ascii;
 pub mod block_type_validity;
 pub mod broken_id_link;
 pub mod clock_entry_validity;

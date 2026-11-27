@@ -1,6 +1,7 @@
 // Copyright (C) 2026 org-tools contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+use super::ascii::{after_ascii, starts_with_ascii_ci};
 use crate::diagnostic::{Diagnostic, Severity};
 use crate::rules::{LintContext, LintRule};
 
@@ -50,14 +51,11 @@ impl LintRule for MissingExportBackend {
         for line in ctx.source.content.split('\n') {
             let raw = line.strip_suffix('\r').unwrap_or(line);
             let trimmed = raw.trim_start();
-            let upper = trimmed.to_uppercase();
+            let is_export = starts_with_ascii_ci(trimmed, "#+BEGIN_EXPORT")
+                && matches!(trimmed.as_bytes().get(14), None | Some(b' ') | Some(b'\t'));
 
-            if upper == "#+BEGIN_EXPORT" || upper.starts_with("#+BEGIN_EXPORT ") {
-                let after = if upper.len() > 15 {
-                    trimmed[15..].trim()
-                } else {
-                    ""
-                };
+            if is_export {
+                let after = after_ascii(trimmed, 14).trim();
                 if after.is_empty() {
                     let (line_num, col) = ctx.source.line_col(offset);
                     diagnostics.push(Diagnostic {

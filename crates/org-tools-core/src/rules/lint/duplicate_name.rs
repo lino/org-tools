@@ -3,6 +3,7 @@
 
 use std::collections::HashMap;
 
+use super::ascii::{after_ascii, starts_with_ascii_ci};
 use crate::diagnostic::{Diagnostic, Severity};
 use crate::rules::{LintContext, LintRule};
 
@@ -42,10 +43,10 @@ impl LintRule for DuplicateName {
             let has_name = trimmed.len() >= 7
                 && trimmed.as_bytes()[0] == b'#'
                 && trimmed.as_bytes()[1] == b'+'
-                && trimmed[2..6].eq_ignore_ascii_case("NAME")
+                && starts_with_ascii_ci(after_ascii(trimmed, 2), "NAME")
                 && trimmed.as_bytes()[6] == b':';
             if has_name {
-                let value = trimmed[7..].trim().to_string();
+                let value = after_ascii(trimmed, 7).trim().to_string();
                 if !value.is_empty() {
                     let (line_num, _) = ctx.source.line_col(offset);
                     if let Some(&first_line) = seen.get(&value) {

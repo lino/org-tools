@@ -22,7 +22,8 @@ Historical releases (`0.1.0` through `0.3.0`) summarize major capabilities at a 
 
 ### Fixed
 
-- **Windows & Rust 1.100 Portability**: Added `USERPROFILE` fallback when expanding `~/` and `HOME` on Windows, emitted RFC 8089 `file:///C:/` URIs in LSP, gated Unix shell syntax probes on Windows, and resolved Rust 1.100 clippy lints.
+- **UTF-8 Keyword Boundary Panics**: Replaced byte-offset `&str` slicing with byte-safe ASCII prefix matching (`starts_with_ascii_ci` / `after_ascii`) across 10 lint rules (`duplicate_name`, `invalid_babel_call`, `invalid_image_alignment`, `invalid_table_formula`, `missing_export_backend`, `missing_src_language`, `non_existent_setupfile`, `obsolete_include_markup`, `suspicious_language`, `unknown_options_item`) plus `gtd_roam` and `include` parsing, preventing panics when multibyte UTF-8 characters straddle keyword offsets (thanks to [@dasTholo](https://github.com/dasTholo) for identifying and fixing the lint-rule panics in a fork).
+- **Windows & Rust 1.100 Portability**: Added `USERPROFILE` fallback when expanding `~/` and `HOME` on Windows, emitted RFC 8089 `file:///C:/` URIs in LSP, gated Unix shell syntax probes on Windows, calibrated Windows NTFS cold-rebuild CI test ceilings, and resolved Rust 1.100 clippy lints.
 
 ## [0.3.0] — 2026-11-12
 

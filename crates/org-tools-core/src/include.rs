@@ -88,8 +88,8 @@ fn frame_label((file, search): &(PathBuf, Option<String>)) -> String {
 /// Parses a single line as an `#+INCLUDE:` directive if it starts with `#+INCLUDE:` (case-insensitive).
 pub fn parse_include_directive(line: &str) -> Option<Result<IncludeDirective, IncludeError>> {
     let t = line.trim_start();
-    (t.len() >= 10 && t.starts_with("#+") && t[2..10].eq_ignore_ascii_case("INCLUDE:"))
-        .then(|| parse_include_body(t[10..].trim()))
+    crate::rules::lint::ascii::starts_with_ascii_ci(t, "#+INCLUDE:")
+        .then(|| parse_include_body(crate::rules::lint::ascii::after_ascii(t, 10).trim()))
 }
 
 /// Parses the arguments following `#+INCLUDE:`.

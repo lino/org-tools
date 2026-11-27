@@ -8,6 +8,7 @@
 //! Valid: `#+CALL: name(args)` or `#+CALL: name[header](args)[header]`.
 //! Invalid: missing call name, missing parentheses.
 
+use super::ascii::{after_ascii, starts_with_ascii_ci};
 use crate::diagnostic::{Diagnostic, Severity};
 use crate::rules::{LintContext, LintRule};
 
@@ -46,10 +47,10 @@ impl LintRule for InvalidBabelCall {
             let has_call = trimmed.len() >= 7
                 && trimmed.as_bytes()[0] == b'#'
                 && trimmed.as_bytes()[1] == b'+'
-                && trimmed[2..7].eq_ignore_ascii_case("CALL:");
+                && starts_with_ascii_ci(after_ascii(trimmed, 2), "CALL:");
 
             if has_call {
-                let rest = trimmed[7..].trim();
+                let rest = after_ascii(trimmed, 7).trim();
 
                 if rest.is_empty() {
                     let (line_num, col) = ctx.source.line_col(offset);

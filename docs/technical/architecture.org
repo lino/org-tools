@@ -214,6 +214,7 @@ flowchart TD
 | =commands/update_table.rs=      | =org update add-cookie= and =org update calc= (=#+TBLFM:=)                                                    |     |                                                       |
 | =commands/fleeting/=            | Luhmann fleeting queue: =capture=, =list=, =to-zettel=, =to-task=, =discard=, =process=                       |     |                                                       |
 | =commands/roam_gtd.rs=          | =org roam gtd= inbox capture, project scaffolding, and =sync-agenda-tags=                                     |     |                                                       |
+| =commands/roam_gtd_clarify.rs=  | =org roam gtd clarify= staged batch edits with atomic commit (=Stage= overlay in =roam_gtd_clarify/stage.rs=) |     |                                                       |
 | =commands/mcp.rs=               | JSON-RPC 2.0 =stdio= MCP server and =tools_planning.rs= (=org_query_agenda=, =org_update_planning=, 17 tools) |     |                                                       |
 | =commands/lsp.rs=               | =org lsp= JSON-RPC 2.0 stdio server, diagnostics, navigation, and tokens                                      |     |                                                       |
 | =commands/clock.rs=             | =org clock in                                                                                                 | out | cancel=, =report= (=:EFFORT:= variance), and =status= |

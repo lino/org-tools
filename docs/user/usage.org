@@ -1131,6 +1131,7 @@ org roam graph [OPTIONS] [PATHS...]
 org roam capture [OPTIONS] [TITLE]
 org roam gtd inbox [OPTIONS] <TITLE>
 org roam gtd project [OPTIONS] <TITLE>
+org roam gtd clarify [OPTIONS] [LOCATOR]
 org roam sync-agenda-tags [OPTIONS] [PATHS...]
 #+end_src
 
@@ -1143,6 +1144,7 @@ org roam sync-agenda-tags [OPTIONS] [PATHS...]
 | =capture=          | =--template <T>=, =--type <TYPE>=, =--list-templates=        | Capture a permanent note via template             |
 | =gtd inbox=        | =--roam-dir <DIR>=, =--context <C>=, =--effort <E>=          | Append unclarified task to =inbox.org=            |
 | =gtd project=      | =--roam-dir <DIR>=, =--slug <SLUG>=                          | Scaffold a new GTD project node                   |
+| =gtd clarify=      | =--input <FILE or ->=, =--to <DEST>=, =--dry-run=            | Clarify inbox entries: state, dates, refile       |
 | =sync-agenda-tags= | =--roam-dir <DIR>=, =--dry-run=                              | Sync =:agenda:= filetags for files with TODOs     |
 
 #+begin_src sh
@@ -1158,6 +1160,37 @@ org roam graph --format mermaid ~/org/
 # Capture a new concept note with Folgezettel parent linking
 org roam capture "Atomic Note Structure" --parent "Slip-Box" --type concept
 #+end_src
+
+** Batch inbox clarification
+
+=org roam gtd clarify= applies state, planning dates, properties, and a refile
+destination to inbox entries. It reuses the =org update set-state=,
+=set-scheduled=, =set-deadline=, =set-property=, and =org refile= behavior.
+
+#+begin_src sh
+# Single entry
+org roam gtd clarify id:<uuid> --state NEXT --scheduled 2026-12-01 \
+  --property CONTEXT=@computer --to "Q3 Infrastructure"
+
+# Locators from stdin share the same flags
+org query inbox --format locator | org roam gtd clarify --state NEXT --to work/gtd/gtd.org
+
+# Heterogeneous batch (file or - for stdin)
+org roam gtd clarify --input clarify.json --workspace ~/org --dry-run --format json
+#+end_src
+
+The request is a JSON object with a nonempty =items= array (see =org schema
+gtd-clarify-input=). Each item has a required =locator= and optional =state=,
+=scheduled=, =deadline=, =properties= (string map), =to=, and =as_root=.
+
+All items are validated and staged in memory in order, so later items see the
+effect of earlier refiles. If any item fails (unresolved locator, unknown state,
+invalid date, unresolvable destination), nothing is written and the exit code
+is 2. The JSON result (=org schema gtd-clarify-output=) reports =status=
+(=applied=, =planned=, =noop=, =rejected=), per-item =status= (=applied=,
+=planned=, =unchanged=, =rejected=, =skipped=), the stable =final_locator= of
+every entry (=id:= when the entry has an =:ID:=), its =file= and =line=,
+=files_written=, =files_planned=, and indexed =diagnostics=.
 
 * Fleeting Notes (=org fleeting=)
 

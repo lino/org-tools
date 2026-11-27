@@ -181,6 +181,7 @@ flowchart TD
 | =cookie.rs=     | Heading =[/]= and =[%]= statistic cookie recalculation                 |
 | =archive.rs=    | Archivable DONE subtree extraction and =.org_archive= rendering        |
 | =edna.rs=       | =BLOCKER= / =TRIGGER= parsing and =edna/explain.rs= blocked-task paths |
+| =edna/batch/=   | Staged dependency batches: =tasks.rs= creates alias-addressed tasks    |
 | =tblfm.rs=      | Pure-Rust =#+TBLFM:= spreadsheet formula parser and evaluator          |
 | =runner.rs=     | Rule registration and two-phase format/check pipeline                  |
 | =diagnostic.rs= | Span, Fix, Diagnostic, Severity types                                  |
@@ -211,6 +212,7 @@ flowchart TD
 | =commands/update_state.rs=      | =org update set-state= (=:LOGBOOK:=, =:LAST_REPEAT:=, =--no-repeat=)                                          |     |                                                       |
 | =commands/update_planning.rs=   | =org update set-scheduled= and =set-deadline= planning mutators                                               |     |                                                       |
 | =commands/update_todo.rs=       | =org update add-todo= entry creation and lint-clean post-pass                                                 |     |                                                       |
+| =commands/update_dep_batch.rs=  | =org update dep batch= task creation, alias mapping, and atomic edge wiring (=update_dep_batch/request.rs=)   |     |                                                       |
 | =commands/update_table.rs=      | =org update add-cookie= and =org update calc= (=#+TBLFM:=)                                                    |     |                                                       |
 | =commands/fleeting/=            | Luhmann fleeting queue: =capture=, =list=, =to-zettel=, =to-task=, =discard=, =process=                       |     |                                                       |
 | =commands/roam_gtd.rs=          | =org roam gtd= inbox capture, project scaffolding, and =sync-agenda-tags=                                     |     |                                                       |

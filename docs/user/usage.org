@@ -896,6 +896,38 @@ org update dep batch --workspace <DIR> --input <FILE|-> [OPTIONS]
 | =--format human=          | Human-readable output (default)                          |
 | =--format json=           | JSON output                                              |
 
+*** Creating tasks with =dep batch=
+
+=org update dep batch= can also create tasks and wire them in the same call. A
+request may declare =tasks=, each created as the last child of an existing
+destination heading, and edges may reference them as =alias:<name>= next to
+ordinary locators. Created headings are validated together with the edges in one
+staged snapshot, so an unknown or duplicate alias, a missing destination, or a
+cycle in the combined graph rejects the whole request with zero writes. The JSON
+output returns the =aliases= mapping (alias to =:ID:=) and a =tasks= array with
+the locator, file, and line of every created or reused heading.
+
+#+begin_src json
+{
+  "request_id": "release-plan-1",
+  "tasks": [
+    { "alias": "design", "destination": "goals.org::*/Release", "title": "Design" },
+    { "alias": "build", "destination": "goals.org::*/Release", "title": "Build", "tags": ["dev"] }
+  ],
+  "edges": [
+    { "blocker": "goals.org::*/Release/Existing", "blocked": "alias:design" },
+    { "blocker": "alias:design", "blocked": "alias:build" }
+  ]
+}
+#+end_src
+
+Each task needs =alias=, =destination=, and =title=; =keyword= defaults to
+=TODO=. Retries are safe: created headings persist a =:BATCH_REQUEST:= and
+=:BATCH_ALIAS:= pair, so repeating the exact request (or one with the same
+=request_id=) reuses them and reports =noop=. A task with a caller-provided
+stable =id= is reused by that =:ID:= instead. Edge-only requests keep working
+unchanged; see =org schema dep-batch-input= and =org schema dep-batch-output=.
+
 ** =org update add-cookie=
 
 Update statistic cookies (=[/]= and =[%]=) on headings to reflect the current

@@ -16,11 +16,15 @@ pub mod batch;
 mod eval;
 mod explain;
 mod graph;
+mod health;
+mod health_graph;
 mod parser;
 mod triggers;
 
 #[cfg(test)]
 mod explain_tests;
+#[cfg(test)]
+mod health_tests;
 #[cfg(test)]
 mod tests;
 
@@ -36,6 +40,9 @@ pub use graph::{
     collect_resolved_targets, existing_trigger_states_for_target, find_entry_blocker_cycle,
     merge_blocker_id, merge_trigger_id, remove_blocker_id, remove_trigger_id,
     would_create_blocker_cycle, GraphNode,
+};
+pub use health::{
+    audit_dependency_health, DependencyHealthReport, HealthFinding, HealthKind, HealthOptions,
 };
 pub use parser::{
     extract_dependency_ids, format_edna_exprs, parse_edna, Action, Condition, EdnaExpr,

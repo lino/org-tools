@@ -22,7 +22,7 @@ use super::graph::GraphNode;
 use super::parser::{format_edna_exprs, parse_edna, Condition, EdnaExpr, Finder};
 
 /// Separator joining cycle member locators in a cycle diagnostic.
-const CYCLE_ARROW: &str = " -> ";
+pub(super) const CYCLE_ARROW: &str = " -> ";
 
 // region Public Types
 
@@ -142,7 +142,7 @@ fn id_locations(docs: &[&OrgDocument], id: &str) -> Vec<String> {
 }
 
 /// Flattens `exprs` (including `if` branches) into a list of references.
-fn flatten_exprs<'e>(exprs: &'e [EdnaExpr], out: &mut Vec<&'e EdnaExpr>) {
+pub(super) fn flatten_exprs<'e>(exprs: &'e [EdnaExpr], out: &mut Vec<&'e EdnaExpr>) {
     for expr in exprs {
         out.push(expr);
         if let EdnaExpr::If { cond, then, else_ } = expr {
@@ -163,7 +163,7 @@ fn condition_needs_emacs(cond: &Condition) -> bool {
 }
 
 /// Returns `true` when `expr` is accepted by the parser but not evaluated by this tool.
-fn is_unsupported_expr(expr: &EdnaExpr) -> bool {
+pub(super) fn is_unsupported_expr(expr: &EdnaExpr) -> bool {
     match expr {
         EdnaExpr::Finder(Finder::Relatives(_)) => true,
         EdnaExpr::Condition(cond) => condition_needs_emacs(cond),

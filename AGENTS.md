@@ -28,7 +28,7 @@ Cargo workspace with two crates:
   - `crates/org/src/commands/` — Modular subcommand handlers (`mod.rs`, `fmt.rs`, `query.rs`, `query_gtd.rs`, `update.rs`, `update_id.rs`, `update_property.rs`, `update_state.rs`, `update_table.rs`, `update_todo.rs`, `clock.rs`, `archive.rs`, `export.rs`, `schema.rs`).
   - `crates/org/src/{query,clock,export,date}/` — Query parser/evaluator/output/agenda/deps, clock report/status, and iCalendar/JSCalendar exporters.
 
-When adding or changing CLI flags, subcommands, or output schemas, keep shell completions (`--completions`), `schemas/*.schema.json`, `docs/user/usage.org`, and `docs/technical/architecture.org` synchronized.
+When adding or changing CLI flags, subcommands, or output schemas, keep shell completions (`--completions`), `schemas/*.schema.json`, `docs/user/usage.org`, `docs/technical/architecture.org`, and `docs/reference/changelog.md` synchronized. Every user-visible feature, bug fix, or release MUST update `docs/reference/changelog.md` with detailed entries under the current or unreleased version heading.
 
 ## Org Specification Citations & Rule Conventions
 

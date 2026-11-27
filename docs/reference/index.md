@@ -22,8 +22,9 @@ For step-by-step instructions, see [How-to Guides](../how-to/index.md).
 | ------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
 | [CLI & Rule Reference](cli-and-rules.md)                | Every `org` subcommand, global flag, exit code (`0..3`), format rule, and lint rule.          |
 | [Configuration Reference](configuration.md)             | All `.org-tools.toml` tables, keys, defaults, built-in templates, `${...}` vars, and env vars.|
-| [JSON Schema Catalog](json-schemas.md)                  | All 14 embedded JSON Schema Draft 2020-12 contracts (`org schema --list`).                    |
+| [JSON Schema Catalog](json-schemas.md)                  | All 16 embedded JSON Schema Draft 2020-12 contracts (`org schema --list`).                    |
 | [Glossary & Abbreviations](glossary.md)                 | Alphabetical definitions and expansions for every Org-mode and protocol acronym.              |
+| [Changelog](changelog.md)                               | Release history and detailed summary of user-visible changes per version.                     |
 
 ## Native Terminal Documentation
 

@@ -1,0 +1,53 @@
+<!--
+Copyright (C) 2026 org-tools contributors
+SPDX-License-Identifier: GPL-3.0-or-later
+-->
+
+# Changelog
+
+All notable changes to `org-tools` are documented in this file.
+Historical releases (`0.1.0` through `0.3.0`) summarize major capabilities at a high level, while releases from `0.4.0` onward record detailed user-visible changes.
+
+## [0.4.0] — 2026-11-27
+
+### Added
+
+- **`org update dep batch`**: Batch-wire multiple symmetric `org-edna` `:BLOCKER:` and `:TRIGGER:` dependencies in one workspace invocation (`--workspace`, `--input <file|->`, `--dry-run`, `--format human|json`, `--no-cache`).
+  - Loads the workspace snapshot once, resolves all heading locator forms (`id:`, `::#custom-id`, `::*/outline`, `::line`) against the original snapshot, and enforces workspace boundaries.
+  - Mints missing heading RFC 9562 UUIDv4 `:ID:` properties in memory and reuses them across edges.
+  - Rejects missing, ambiguous, file-node, duplicate-ID, self-dependency, trigger-state-conflict, and combined-graph cycle inputs with zero file or cache writes and indexed diagnostics (`edges[i].blocker` / `edges[i].blocked`).
+  - Verifies disk snapshots before per-file atomic replacement, reports partial writes (`written_paths` / `pending_paths`), refreshes `WorkspaceCache` via write-through sync with separate cache-failure reporting, and emits bounded-label Prometheus telemetry (`ORG_TELEMETRY_DIR`).
+- **JSON Schemas**: Published `dep-batch-input` (`schemas/org-dep-batch-input.schema.json`) and `dep-batch-output` (`schemas/org-dep-batch-output.schema.json`) via `org schema`.
+- **Documentation & Navigation**: Reorganized the Zensical documentation site into Tutorials, How-to Guides, Reference, and Explanation with top-level `navigation.tabs`, added configuration and directory-structure guides, and added this changelog.
+
+### Fixed
+
+- **Windows & Rust 1.100 Portability**: Added `USERPROFILE` fallback when expanding `~/` and `HOME` on Windows, emitted RFC 8089 `file:///C:/` URIs in LSP, gated Unix shell syntax probes on Windows, and resolved Rust 1.100 clippy lints.
+
+## [0.3.0] — 2026-11-12
+
+### Added
+
+- **Built-in Language Server Protocol (`org lsp`)**: UTF-16 document store, live diagnostics, formatting, code actions, document and workspace symbols, links, go-to-definition, backlink references, folding, context-aware completion, hover previews, workspace rename, and semantic tokens.
+- **Dynamic Shell Completions (`org complete`, `org --completions`)**: SQLite-backed workspace-aware completions for Bash, Zsh, and Fish.
+- **Multi-Directory `org-roam` Vaults, GTD & Fleeting Notes**: Multi-directory vault support, `org next` action navigator, `org roam gtd`, hierarchical capture templates (`org roam capture`), and Luhmann fleeting note queue (`org fleeting`).
+- **Incremental Cache, Vault-Wide Link Validation & Scope Evaluator**: Auto-incremental BLAKE3 `WorkspaceCache` with write-through sync, file/heading `org update add-id`, `--id-scope` vault link validation, level-0 file nodes with FTS5 BM25 search, composable `:SCOPE:` filtering, `org --version`, Unix manpages (`man 1 org`, `man 5 org-tools.toml`), and Zensical documentation.
+
+### Fixed
+
+- Normalized CRLF and CR line endings to LF on read and atomic write, and fixed `W023` file-link splitting and `W004` inline-verbatim suppression.
+
+## [0.2.0] — 2026-11-08
+
+### Added
+
+- **Zero-Emacs MCP Server & SQLite Cache**: Built-in `org mcp` stdio JSON-RPC 2.0 server and incremental SQLite + FTS5 workspace cache.
+- **Agenda, Planning, Clocking & Refiling**: Multi-day `org query agenda` with repeaters and `org-habit` graphs, `set-scheduled` / `set-deadline`, `:LOGBOOK:` state logging, active `org clock in|out|cancel` with effort variance, `org refile`, `org query columns`, and cross-file `#+INCLUDE:` expansion (`E003`).
+- **`org-roam` v2 & `org-edna` Graphs**: `org roam node|backlinks|links|graph`, cross-file `:TRIGGER:` cascades, `org update dep add|remove`, `org show`, and Mermaid-aware `org export md`.
+- **Distribution**: GoReleaser v2 multi-architecture release archives, `.deb`/`.rpm` packages, Homebrew Cask tap, and GHCR container runtime.
+
+## [0.1.4] — 2026-03-22
+
+### Added
+
+- Initial stabilization releases (`0.1.0` through `0.1.4`) shipping the standalone pure-Rust `org` CLI with `org fmt` (9 format rules and 30+ lint rules with protected block regions), `org query`, `org update`, `org clock`, `org archive`, `org export` (iCalendar / JSCalendar), and `#+TBLFM:` table evaluation.

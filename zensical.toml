@@ -45,6 +45,7 @@ nav = [
     { "Configuration Reference" = "reference/configuration.md" },
     { "JSON Schema Catalog" = "reference/json-schemas.md" },
     { "Glossary & Abbreviations" = "reference/glossary.md" },
+    { "Changelog" = "reference/changelog.md" },
   ] },
   { "Explanation" = [
     { "Explanation Overview" = "explanation/index.md" },

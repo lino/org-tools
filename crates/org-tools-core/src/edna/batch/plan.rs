@@ -8,14 +8,16 @@ use std::path::{Path, PathBuf};
 
 use crate::id::mint_random_uuid_v4;
 
+use super::alias;
 use super::cycle::validate_combined_cycles;
 use super::resolve::{EndpointCtx, EndpointKey, WorkspaceSnapshot};
+use super::results::{build_rejected_edge_results, mark_all_rejected, rejected_plan};
 use super::stage::{apply_staged_mutations, collect_planned_writes};
 use super::tasks;
 use super::{
-    workspace_rel_path, BatchDiagnostic, BatchEdgeInput, BatchEdgeResult, BatchEdgeStatus,
-    BatchIdAllocation, BatchPlan, BatchRequestInput, BatchStatus, EndpointRole, ERR_EMPTY_EDGES,
-    ERR_INVALID_TRIGGER_STATE, ERR_SELF_DEPENDENCY,
+    workspace_rel_path, BatchDiagnostic, BatchEdgeInput, BatchIdAllocation, BatchPlan,
+    BatchRequestInput, BatchStatus, EndpointRole, ERR_EMPTY_EDGES, ERR_INVALID_TRIGGER_STATE,
+    ERR_SELF_DEPENDENCY,
 };
 
 // region Internal Types
@@ -41,7 +43,7 @@ pub(crate) struct ResolvedEdge {
 }
 
 /// Resolution outcome for one edge (complete or partial when an endpoint failed).
-enum EdgeResolution {
+pub(crate) enum EdgeResolution {
     /// Both endpoints resolved cleanly and received IDs.
     Ready(ResolvedEdge),
     /// One or both endpoints failed, preserving any resolved existing IDs.
@@ -139,10 +141,10 @@ where
             ));
         }
     };
-    let edges = tasks::rewrite_alias_refs(&request.edges, &prepared.alias_ids);
+    let edges = alias::rewrite_alias_refs(&request.edges, &prepared.alias_ids);
     let working = prepared.snapshot.unwrap_or(snapshot);
     let mut plan = plan_edges(working, &edges, dry_run, mint_id)?;
-    tasks::restore_raw_locators(&mut plan, &request.edges, &edges);
+    alias::restore_raw_locators(&mut plan, &request.edges, &edges);
     if plan.status != BatchStatus::Rejected && !prepared.results.is_empty() {
         plan.request_id = Some(request.effective_request_id());
         plan.tasks = prepared.results;
@@ -368,86 +370,6 @@ fn ensure_endpoint_id<F: FnMut() -> String>(
         provisional: state.dry_run,
     });
     minted
-}
-
-// endregion
-
-// region Result Builders
-
-/// Builds a [`BatchEdgeResult`] from a resolved edge and status.
-pub(crate) fn edge_result_for(edge: &ResolvedEdge, status: BatchEdgeStatus) -> BatchEdgeResult {
-    BatchEdgeResult {
-        edge_index: edge.edge_index,
-        blocker: edge.blocker_raw.clone(),
-        blocked: edge.blocked_raw.clone(),
-        trigger_state: edge.trigger_state.clone(),
-        blocker_id: Some(edge.blocker_id.clone()),
-        blocked_id: Some(edge.blocked_id.clone()),
-        status,
-    }
-}
-
-/// Builds per-edge rejected results preserving resolved IDs where available.
-fn build_rejected_edge_results(
-    edges: &[BatchEdgeInput],
-    resolutions: &[EdgeResolution],
-) -> Vec<BatchEdgeResult> {
-    edges
-        .iter()
-        .enumerate()
-        .map(|(idx, raw)| match resolutions.get(idx) {
-            Some(EdgeResolution::Ready(r)) => edge_result_for(r, BatchEdgeStatus::Rejected),
-            Some(EdgeResolution::Failed {
-                blocker_id,
-                blocked_id,
-            }) => BatchEdgeResult {
-                edge_index: idx,
-                blocker: raw.blocker.clone(),
-                blocked: raw.blocked.clone(),
-                trigger_state: raw.trigger_state.clone(),
-                blocker_id: blocker_id.clone(),
-                blocked_id: blocked_id.clone(),
-                status: BatchEdgeStatus::Rejected,
-            },
-            None => BatchEdgeResult {
-                edge_index: idx,
-                blocker: raw.blocker.clone(),
-                blocked: raw.blocked.clone(),
-                trigger_state: raw.trigger_state.clone(),
-                blocker_id: None,
-                blocked_id: None,
-                status: BatchEdgeStatus::Rejected,
-            },
-        })
-        .collect()
-}
-
-/// Marks every edge result as rejected when a batch-level validation fails.
-fn mark_all_rejected(mut results: Vec<BatchEdgeResult>) -> Vec<BatchEdgeResult> {
-    for r in &mut results {
-        r.status = BatchEdgeStatus::Rejected;
-    }
-    results
-}
-
-/// Constructs a rejected [`BatchPlan`] with zero planned file writes.
-fn rejected_plan(
-    workspace_root: PathBuf,
-    files_scanned: usize,
-    edges: Vec<BatchEdgeResult>,
-    diagnostics: Vec<BatchDiagnostic>,
-) -> BatchPlan {
-    BatchPlan {
-        workspace_root,
-        files_scanned,
-        status: BatchStatus::Rejected,
-        request_id: None,
-        tasks: Vec::new(),
-        edges,
-        id_allocations: Vec::new(),
-        planned_files: Vec::new(),
-        diagnostics,
-    }
 }
 
 // endregion

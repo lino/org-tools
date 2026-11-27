@@ -11,8 +11,9 @@ use crate::edna::graph::{existing_trigger_states_for_target, merge_blocker_id, m
 use crate::property::set_property;
 use crate::source::SourceFile;
 
-use super::plan::{edge_result_for, ResolvedEdge};
+use super::plan::ResolvedEdge;
 use super::resolve::{EndpointKey, WorkspaceSnapshot};
+use super::results::edge_result_for;
 use super::{
     workspace_rel_path, BatchDiagnostic, BatchEdgeResult, BatchEdgeStatus, BatchIdAllocation,
     EndpointRole, PlannedFileWrite, ERR_TRIGGER_STATE_CONFLICT,

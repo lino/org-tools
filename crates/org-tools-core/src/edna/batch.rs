@@ -14,10 +14,13 @@
 //! edges (which may reference `alias:<name>`) are validated, so a rejected
 //! request never writes anything and an exact retry reuses the persisted tasks.
 
+mod alias;
 mod commit;
 mod cycle;
 mod plan;
 mod resolve;
+mod results;
+mod shape;
 mod stage;
 mod tasks;
 

@@ -3,15 +3,34 @@
 
 //! End-to-end CLI integration tests for `org update dep batch`, `org schema
 //! dep-batch-input|dep-batch-output`, write-through cache refresh, and
-//! bounded-label Prometheus batch telemetry (`ORGFMT-WP-43`).
+//! bounded-label OTLP batch metrics (`ORGFMT-WP-43`, `ORGFMT-WP-45`).
 
 use std::fs;
 use std::io::Write as _;
 use std::path::Path;
 use std::process::{Command, Output, Stdio};
+use std::time::Duration;
 
 use serde_json::Value;
 use tempfile::TempDir;
+
+#[path = "otlp_sink/mod.rs"]
+mod otlp_sink;
+
+use otlp_sink::OtlpSink;
+
+/// Environment variables stripped from every spawned `org` so tests stay hermetic.
+const OTEL_ENV_KEYS: [&str; 3] = [
+    "OTEL_EXPORTER_OTLP_ENDPOINT",
+    "OTEL_EXPORTER_OTLP_METRICS_ENDPOINT",
+    "OTEL_SDK_DISABLED",
+];
+
+/// Maximum time to wait for an exported OTLP request to arrive at the sink.
+const SINK_TIMEOUT: Duration = Duration::from_secs(5);
+
+/// Short window used to prove that no export request is ever sent.
+const SINK_QUIET_WINDOW: Duration = Duration::from_millis(300);
 
 // region Test Helpers
 
@@ -38,7 +57,7 @@ fn run_batch_stdin(
     ws: &Path,
     json_input: &str,
     extra_args: &[&str],
-    telemetry_dir: Option<&Path>,
+    envs: &[(&str, &str)],
 ) -> Output {
     let mut cmd = Command::new(org_bin());
     cmd.args([
@@ -53,8 +72,11 @@ fn run_batch_stdin(
         "json",
     ]);
     cmd.args(extra_args);
-    if let Some(tdir) = telemetry_dir {
-        cmd.env("ORG_TELEMETRY_DIR", tdir);
+    for key in OTEL_ENV_KEYS {
+        cmd.env_remove(key);
+    }
+    for (key, value) in envs {
+        cmd.env(key, value);
     }
     let mut child = cmd
         .stdin(Stdio::piped())
@@ -104,14 +126,14 @@ fn publishes_dep_batch_input_and_output_schemas() {
 fn rejects_unknown_fields_and_empty_edges() {
     let ws = setup_ws(&[("a.org", "* TODO One\n* TODO Two\n")]);
     let unknown = r#"{"edges":[{"blocker":"a.org::*/One","blocked":"a.org::*/Two","extra":1}]}"#;
-    let out = run_batch_stdin(ws.path(), unknown, &[], None);
+    let out = run_batch_stdin(ws.path(), unknown, &[], &[]);
     assert!(!out.status.success());
     let val = parse_stdout_json(&out);
     assert_eq!(val["status"], "rejected");
     assert_eq!(val["diagnostics"][0]["code"], "INVALID_INPUT");
 
     let empty = r#"{"edges":[]}"#;
-    let out2 = run_batch_stdin(ws.path(), empty, &[], None);
+    let out2 = run_batch_stdin(ws.path(), empty, &[], &[]);
     assert!(!out2.status.success());
     let val2 = parse_stdout_json(&out2);
     assert_eq!(val2["status"], "rejected");
@@ -119,7 +141,7 @@ fn rejects_unknown_fields_and_empty_edges() {
 }
 
 /// Verifies two cross-directory blockers sharing an ID-less dependent, `org query blocked`,
-/// exact idempotent rerun (`noop`), and bounded-label Prometheus telemetry.
+/// and exact idempotent rerun (`noop`).
 #[test]
 fn cross_directory_batch_wires_ids_updates_blocked_query_and_reruns_as_noop() {
     let ws = setup_ws(&[
@@ -129,7 +151,6 @@ fn cross_directory_batch_wires_ids_updates_blocked_query_and_reruns_as_noop() {
         ),
         ("ops/tasks.org", "* Release\n** TODO Publish\n"),
     ]);
-    let tel_dir = TempDir::new().unwrap();
     let req = r#"{
       "edges": [
         { "blocker": "gtd/checks.org::*/Release/Verify", "blocked": "ops/tasks.org::*/Release/Publish" },
@@ -137,7 +158,7 @@ fn cross_directory_batch_wires_ids_updates_blocked_query_and_reruns_as_noop() {
       ]
     }"#;
 
-    let dry = run_batch_stdin(ws.path(), req, &["--dry-run"], Some(tel_dir.path()));
+    let dry = run_batch_stdin(ws.path(), req, &["--dry-run"], &[]);
     assert!(dry.status.success());
     let dry_val = parse_stdout_json(&dry);
     assert_eq!(dry_val["status"], "planned");
@@ -151,7 +172,7 @@ fn cross_directory_batch_wires_ids_updates_blocked_query_and_reruns_as_noop() {
         .all(|a| a["provisional"] == true));
     assert!(!ws.path().join(".cache/org-cache.db").exists());
 
-    let applied = run_batch_stdin(ws.path(), req, &[], Some(tel_dir.path()));
+    let applied = run_batch_stdin(ws.path(), req, &[], &[]);
     assert!(applied.status.success());
     let app_val = parse_stdout_json(&applied);
     assert_eq!(app_val["status"], "applied");
@@ -163,15 +184,6 @@ fn cross_directory_batch_wires_ids_updates_blocked_query_and_reruns_as_noop() {
         app_val["edges"][0]["blocked_id"],
         app_val["edges"][1]["blocked_id"]
     );
-
-    let prom = fs::read_to_string(tel_dir.path().join("orgfmt_dep_batch.prom")).unwrap();
-    assert!(prom.contains("orgfmt_dep_batch_runs_total{outcome=\"applied\"} 1"));
-    assert!(prom.contains("orgfmt_dep_batch_edges_total{outcome=\"applied\"} 2"));
-    assert!(prom.contains("orgfmt_dep_batch_ids_minted_total{outcome=\"applied\"} 3"));
-    assert!(prom.contains("orgfmt_dep_batch_files_changed_total{outcome=\"applied\"} 2"));
-    assert!(!prom.contains("Verify"));
-    assert!(!prom.contains("checks.org"));
-    assert!(!prom.contains(app_val["edges"][0]["blocker_id"].as_str().unwrap()));
 
     let blocked = Command::new(org_bin())
         .args([
@@ -188,7 +200,7 @@ fn cross_directory_batch_wires_ids_updates_blocked_query_and_reruns_as_noop() {
     assert!(blocked_stdout.contains("Publish"));
     assert!(blocked_stdout.contains("Verify"));
 
-    let rerun = run_batch_stdin(ws.path(), req, &[], Some(tel_dir.path()));
+    let rerun = run_batch_stdin(ws.path(), req, &[], &[]);
     assert!(rerun.status.success());
     let rerun_val = parse_stdout_json(&rerun);
     assert_eq!(rerun_val["status"], "noop");
@@ -213,7 +225,7 @@ fn failing_final_edge_leaves_files_and_cache_untouched() {
         { "blocker": "gtd/checks.org::*/Release/Missing", "blocked": "gtd/tasks.org::*/Release/Publish" }
       ]
     }"#;
-    let out = run_batch_stdin(ws.path(), req, &[], None);
+    let out = run_batch_stdin(ws.path(), req, &[], &[]);
     assert!(!out.status.success());
     let val = parse_stdout_json(&out);
     assert_eq!(val["status"], "rejected");
@@ -245,7 +257,7 @@ fn reports_cache_sync_and_separates_cache_failure_from_file_writes() {
     assert!(warm.status.success());
 
     let req = r#"{"edges":[{"blocker":"tasks.org::*/A","blocked":"tasks.org::*/B"}]}"#;
-    let ok = run_batch_stdin(ws.path(), req, &[], None);
+    let ok = run_batch_stdin(ws.path(), req, &[], &[]);
     assert!(ok.status.success());
     let ok_val = parse_stdout_json(&ok);
     assert_eq!(ok_val["status"], "applied");
@@ -253,13 +265,112 @@ fn reports_cache_sync_and_separates_cache_failure_from_file_writes() {
 
     let ws2 = setup_ws(&[("tasks.org", "* TODO A\n* TODO B\n")]);
     fs::create_dir_all(ws2.path().join(".cache/org-cache.db")).unwrap();
-    let res = run_batch_stdin(ws2.path(), req, &[], None);
+    let res = run_batch_stdin(ws2.path(), req, &[], &[]);
     assert!(res.status.success());
     let val = parse_stdout_json(&res);
     assert_eq!(val["status"], "applied");
     assert_eq!(val["written_paths"].as_array().unwrap().len(), 1);
     assert_eq!(val["cache"]["status"], "failed");
     assert!(val["cache"]["error"].is_string());
+}
+
+// endregion
+
+// region OTLP Metrics Export
+
+/// Request payload wiring two cross-directory edges onto one ID-less dependent.
+const OTLP_BATCH_REQUEST: &str = r#"{
+  "edges": [
+    { "blocker": "gtd/checks.org::*/Release/Verify", "blocked": "ops/tasks.org::*/Release/Publish" },
+    { "blocker": "gtd/checks.org::*/Release/Sign off", "blocked": "ops/tasks.org::*/Release/Publish" }
+  ]
+}"#;
+
+/// Creates the two-file workspace used by the OTLP export tests.
+fn otlp_workspace() -> TempDir {
+    setup_ws(&[
+        (
+            "gtd/checks.org",
+            "* Release\n** TODO Verify\n** TODO Sign off\n",
+        ),
+        ("ops/tasks.org", "* Release\n** TODO Publish\n"),
+    ])
+}
+
+/// Verifies an applied batch pushes SemConv-named OTLP metrics to `/v1/metrics` with bounded labels.
+#[test]
+fn exports_otlp_metrics_with_semconv_names_and_bounded_labels() {
+    let ws = otlp_workspace();
+    let sink = OtlpSink::start();
+    let endpoint = sink.endpoint();
+    let out = run_batch_stdin(
+        ws.path(),
+        OTLP_BATCH_REQUEST,
+        &[],
+        &[("OTEL_EXPORTER_OTLP_ENDPOINT", endpoint.as_str())],
+    );
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let val = parse_stdout_json(&out);
+    assert_eq!(val["status"], "applied");
+
+    let got = sink.collect_until(SINK_TIMEOUT, |c| !c.is_empty());
+    assert!(!got.is_empty(), "OTLP export request expected");
+    let req = &got[0];
+    assert_eq!(req.path, "/v1/metrics");
+    for name in [
+        "orgfmt.dep_batch.runs",
+        "orgfmt.dep_batch.duration",
+        "orgfmt.dep_batch.edges",
+        "orgfmt.dep_batch.ids_minted",
+        "orgfmt.dep_batch.files_changed",
+        "orgfmt.dep_batch.outcome",
+        "applied",
+    ] {
+        assert!(req.body_contains(name), "missing {name} in OTLP payload");
+    }
+    let blocker_id = val["edges"][0]["blocker_id"].as_str().unwrap();
+    let ws_path = ws.path().to_str().unwrap();
+    for leaked in ["Verify", "Publish", "checks.org", blocker_id, ws_path] {
+        assert!(!req.body_contains(leaked), "payload leaked {leaked}");
+    }
+}
+
+/// Verifies export auto-disables with zero files and zero network calls when the endpoint is
+/// unset or `OTEL_SDK_DISABLED=true`, and that the legacy Prometheus textfile is never written.
+#[test]
+fn otlp_export_auto_disables_without_endpoint_or_when_sdk_disabled() {
+    let sink = OtlpSink::start();
+    let endpoint = sink.endpoint();
+    let legacy_dir = TempDir::new().unwrap();
+    let legacy = legacy_dir.path().to_str().unwrap();
+    let cases: [&[(&str, &str)]; 3] = [
+        &[("ORG_TELEMETRY_DIR", legacy)],
+        &[
+            ("OTEL_EXPORTER_OTLP_ENDPOINT", endpoint.as_str()),
+            ("OTEL_SDK_DISABLED", "true"),
+        ],
+        &[("OTEL_EXPORTER_OTLP_ENDPOINT", "")],
+    ];
+    for envs in cases {
+        let ws = otlp_workspace();
+        let out = run_batch_stdin(ws.path(), OTLP_BATCH_REQUEST, &[], envs);
+        assert!(out.status.success());
+        assert!(
+            !ws.path().join(".cache/telemetry").exists(),
+            "disabled telemetry must not write files"
+        );
+        assert!(
+            !String::from_utf8_lossy(&out.stderr).contains("OpenTelemetry"),
+            "disabled telemetry must not pollute stderr"
+        );
+    }
+    assert_eq!(fs::read_dir(legacy_dir.path()).unwrap().count(), 0);
+    assert!(sink.collect_until(SINK_QUIET_WINDOW, |_| false).is_empty());
+    assert_eq!(sink.connection_count(), 0, "no network calls when disabled");
 }
 
 // endregion

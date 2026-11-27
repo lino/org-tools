@@ -70,62 +70,15 @@ fn append_event(workspace: &Path, method: &str, status: &str, dur: f64) {
     }
 }
 
-/// Flushes Prometheus textfile metrics to `<workspace>/.cache/telemetry/orgfmt_lsp.prom`.
-pub(crate) fn flush_prom(session: &LspSession) {
-    let dir = std::env::var_os("ORG_LSP_TELEMETRY_DIR")
-        .map(PathBuf::from)
-        .unwrap_or_else(|| session.default_workspace.join(".cache/telemetry"));
-    let _ = fs::create_dir_all(&dir);
-    let mut out = String::from(
-        "# HELP orgfmt_lsp_requests_total Total JSON-RPC LSP requests processed.\n# TYPE orgfmt_lsp_requests_total counter\n",
-    );
-    for ((m, s), count) in &session.telemetry.requests_total {
-        out.push_str(&format!(
-            "orgfmt_lsp_requests_total{{method=\"{m}\",status=\"{s}\"}} {count}\n"
-        ));
-    }
-    out.push_str(
-        "# HELP orgfmt_lsp_request_duration_seconds LSP request duration in seconds.\n# TYPE orgfmt_lsp_request_duration_seconds gauge\n",
-    );
-    for (m, dur) in &session.telemetry.request_durations {
-        out.push_str(&format!(
-            "orgfmt_lsp_request_duration_seconds{{method=\"{m}\"}} {dur:.6}\n"
-        ));
-    }
-    out.push_str(
-        "# HELP orgfmt_lsp_diagnostics_published_total Total diagnostics published by severity.\n# TYPE orgfmt_lsp_diagnostics_published_total counter\n",
-    );
-    for (sev, count) in &session.telemetry.diagnostics_published_total {
-        out.push_str(&format!(
-            "orgfmt_lsp_diagnostics_published_total{{severity=\"{sev}\"}} {count}\n"
-        ));
-    }
-    let _ = fs::write(dir.join("orgfmt_lsp.prom"), out);
-}
-
-/// Records request execution metrics and appends a JSONL trace event.
+/// Records request execution metrics over OTLP and appends a JSONL trace event.
 pub(crate) fn record_request(session: &mut LspSession, method: &str, status: &str, dur: f64) {
-    *session
-        .telemetry
-        .requests_total
-        .entry((method.to_string(), status.to_string()))
-        .or_insert(0) += 1;
-    session
-        .telemetry
-        .request_durations
-        .insert(method.to_string(), dur);
+    session.telemetry.record_request(method, status, dur);
     append_event(&session.default_workspace, method, status, dur);
-    flush_prom(session);
 }
 
-/// Records published diagnostics metrics.
+/// Records published diagnostics metrics over OTLP.
 pub(crate) fn record_diagnostics(session: &mut LspSession, severity: &str, count: u64) {
-    *session
-        .telemetry
-        .diagnostics_published_total
-        .entry(severity.to_string())
-        .or_insert(0) += count;
-    flush_prom(session);
+    session.telemetry.record_diagnostics(severity, count);
 }
 
 // endregion

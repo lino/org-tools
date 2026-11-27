@@ -1,6 +1,6 @@
 // Copyright (C) 2026 org-tools contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
-// fritz: allow-file-length=720 reason="Comprehensive Red-to-Green behavioural test suite for LSP protocol core, store, diagnostics, and actions"
+// fritz: allow-file-length=760 reason="Comprehensive Red-to-Green behavioural test suite for LSP protocol core, store, diagnostics, and actions"
 
 //! End-to-end integration tests for `org lsp` protocol core, framing, diagnostics, and actions.
 
@@ -8,9 +8,28 @@ use std::fs;
 use std::io::{BufRead, BufReader, Read, Write};
 use std::path::Path;
 use std::process::{Child, ChildStdin, ChildStdout, Command, Stdio};
+use std::time::Duration;
 
 use serde_json::{json, Value};
 use tempfile::TempDir;
+
+#[path = "otlp_sink/mod.rs"]
+mod otlp_sink;
+
+use otlp_sink::OtlpSink;
+
+/// Environment variables stripped from every spawned `org lsp` so tests stay hermetic.
+const OTEL_ENV_KEYS: [&str; 3] = [
+    "OTEL_EXPORTER_OTLP_ENDPOINT",
+    "OTEL_EXPORTER_OTLP_METRICS_ENDPOINT",
+    "OTEL_SDK_DISABLED",
+];
+
+/// Maximum time to wait for an exported OTLP request to arrive at the sink.
+const SINK_TIMEOUT: Duration = Duration::from_secs(5);
+
+/// Short window used to prove that no export request is ever sent.
+const SINK_QUIET_WINDOW: Duration = Duration::from_millis(300);
 
 // region Test Client Harness
 
@@ -35,6 +54,9 @@ impl LspTestClient {
             .stderr(Stdio::piped());
         if let Some(dir) = cwd {
             cmd.current_dir(dir);
+        }
+        for key in OTEL_ENV_KEYS {
+            cmd.env_remove(key);
         }
         for (k, v) in envs {
             cmd.env(k, v);
@@ -529,25 +551,6 @@ fn test_code_actions_quickfix_and_refactor() {
     client.finish();
 }
 
-/// Asserts that Prometheus metrics file exists and records request metrics.
-fn assert_prom_metrics_recorded(tel_dir: &Path) {
-    let prom_file = tel_dir.join("orgfmt_lsp.prom");
-    assert!(
-        prom_file.exists(),
-        "Prometheus file must exist: {}",
-        prom_file.display()
-    );
-    let prom_content = fs::read_to_string(&prom_file).expect("read prom file");
-    assert!(
-        prom_content.contains("orgfmt_lsp_requests_total{method=\"initialize\",status=\"ok\"}"),
-        "prom content: {prom_content}"
-    );
-    assert!(
-        prom_content.contains("orgfmt_lsp_request_duration_seconds{method=\"initialize\"}"),
-        "prom content: {prom_content}"
-    );
-}
-
 /// Asserts that JSONL event log exists and propagates trace and event attributes.
 fn assert_jsonl_events_recorded(tel_dir: &Path, expected_trace_id: &str) {
     let events_file = tel_dir.join("events.jsonl");
@@ -567,9 +570,9 @@ fn assert_jsonl_events_recorded(tel_dir: &Path, expected_trace_id: &str) {
     );
 }
 
-/// Verifies Prometheus metrics and JSONL telemetry output with `FRITZ_TRACE_ID` propagation.
+/// Verifies JSONL telemetry output with `FRITZ_TRACE_ID` propagation and no legacy `.prom` file.
 #[test]
-fn test_telemetry_prom_and_jsonl() {
+fn test_telemetry_jsonl_without_prom() {
     let ws = create_test_workspace();
     let tel_dir = ws.path().join("custom_telemetry");
     let envs = [
@@ -592,7 +595,10 @@ fn test_telemetry_prom_and_jsonl() {
     client.send_notification("exit", json!({}));
     client.finish();
 
-    assert_prom_metrics_recorded(&tel_dir);
+    assert!(
+        !tel_dir.join("orgfmt_lsp.prom").exists(),
+        "Prometheus textfile must no longer be written"
+    );
     assert_jsonl_events_recorded(&tel_dir, "test-trace-uuid-1234");
 }
 
@@ -639,6 +645,90 @@ fn test_publish_diagnostics_cross_file_duplicate_id() {
     client.send_request("shutdown", 2, json!({}));
     client.send_notification("exit", json!({}));
     client.finish();
+}
+
+// endregion
+
+// region OTLP Metrics Export
+
+/// Heading text that must never appear in exported metric payloads.
+const SECRET_HEADING: &str = "Confidential Roadmap Heading";
+
+/// Runs one LSP session opening a duplicate-ID document, then shuts down cleanly.
+fn run_session_with_diagnostics(ws: &Path, envs: &[(&str, &str)]) {
+    let mut client = LspTestClient::spawn_workspace(ws, envs);
+    let uri = format!("file://{}/dup.org", ws.display());
+    client.send_request(
+        "initialize",
+        1,
+        json!({ "rootUri": format!("file://{}", ws.display()) }),
+    );
+    client.send_notification("initialized", json!({}));
+    let text = format!(
+        "* {SECRET_HEADING}\n:PROPERTIES:\n:ID:       11111111-1111-1111-1111-111111111111\n:END:\n"
+    );
+    client.send_notification(
+        "textDocument/didOpen",
+        json!({ "textDocument": { "uri": uri, "languageId": "org", "version": 1, "text": text } }),
+    );
+    client.read_notification_matching("textDocument/publishDiagnostics");
+    client.send_request("shutdown", 2, json!({}));
+    client.send_notification("exit", json!({}));
+    client.finish();
+}
+
+/// Verifies an LSP session pushes SemConv-named OTLP metrics with bounded labels on exit.
+#[test]
+fn test_otlp_metrics_exported_with_bounded_labels() {
+    let ws = create_test_workspace();
+    let sink = OtlpSink::start();
+    let endpoint = sink.endpoint();
+    run_session_with_diagnostics(
+        ws.path(),
+        &[("OTEL_EXPORTER_OTLP_ENDPOINT", endpoint.as_str())],
+    );
+
+    let got = sink.collect_until(SINK_TIMEOUT, |c| !c.is_empty());
+    assert!(!got.is_empty(), "OTLP export request expected");
+    for req in &got {
+        assert_eq!(req.path, "/v1/metrics");
+        for name in [
+            "orgfmt.lsp.requests",
+            "orgfmt.lsp.request.duration",
+            "orgfmt.lsp.diagnostics.published",
+            "rpc.method",
+            "initialize",
+        ] {
+            assert!(req.body_contains(name), "missing {name} in OTLP payload");
+        }
+        let ws_path = ws.path().to_str().unwrap();
+        let leaks = [SECRET_HEADING, "dup.org", ws_path, "11111111-1111"];
+        for leaked in leaks {
+            assert!(!req.body_contains(leaked), "payload leaked {leaked}");
+        }
+    }
+}
+
+/// Verifies LSP export auto-disables with zero network calls when the endpoint is unset or
+/// `OTEL_SDK_DISABLED=true`, and that no Prometheus textfile is written.
+#[test]
+fn test_otlp_export_auto_disables_without_endpoint_or_when_sdk_disabled() {
+    let sink = OtlpSink::start();
+    let endpoint = sink.endpoint();
+    let ws = create_test_workspace();
+    let tel_dir = ws.path().join("disabled_telemetry");
+    let tel = tel_dir.to_str().unwrap();
+    run_session_with_diagnostics(ws.path(), &[("ORG_LSP_TELEMETRY_DIR", tel)]);
+    run_session_with_diagnostics(
+        ws.path(),
+        &[
+            ("OTEL_EXPORTER_OTLP_ENDPOINT", endpoint.as_str()),
+            ("OTEL_SDK_DISABLED", "true"),
+        ],
+    );
+    assert!(!tel_dir.join("orgfmt_lsp.prom").exists());
+    assert!(sink.collect_until(SINK_QUIET_WINDOW, |_| false).is_empty());
+    assert_eq!(sink.connection_count(), 0, "no network calls when disabled");
 }
 
 // endregion

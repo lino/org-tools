@@ -8,6 +8,7 @@ mod commands;
 mod date;
 mod export;
 mod query;
+mod telemetry;
 
 use std::path::{Path, PathBuf};
 use std::process;

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 //! `org update dep batch` subcommand handler, strict JSON request parser,
-//! write-through cache refresh, and bounded-label Prometheus telemetry.
+//! write-through cache refresh, and bounded-label OTLP metrics telemetry.
 
 use std::fs;
 use std::io::Read as _;
@@ -19,16 +19,14 @@ use org_tools_core::edna::batch::{
 };
 use org_tools_core::files::canonicalize_clean;
 
+use self::metrics::{export_batch_metrics, BatchMetrics};
 use crate::commands::MutationOutputFormat;
 use crate::{EXIT_ERROR, EXIT_OK};
 
+#[path = "update_dep_batch/metrics.rs"]
+mod metrics;
+
 // region Constants & CLI Types
-
-/// Environment variable overriding the Prometheus textfile output directory for batch telemetry.
-const ENV_TELEMETRY_DIR: &str = "ORG_TELEMETRY_DIR";
-
-/// Prometheus textfile name emitted for batch dependency runs.
-const BATCH_PROM_FILENAME: &str = "orgfmt_dep_batch.prom";
 
 /// Error code emitted when the `--input` JSON payload cannot be read or parsed.
 const ERR_INVALID_INPUT: &str = "INVALID_INPUT";
@@ -89,7 +87,7 @@ struct BatchCacheStatus {
     error: Option<String>,
 }
 
-/// Bounded-label telemetry summary included in JSON output and Prometheus exposition.
+/// Bounded-label telemetry summary included in JSON output and OTLP metrics.
 #[derive(Debug, Serialize)]
 struct BatchTelemetry {
     /// Wall-clock duration of the batch invocation in microseconds.
@@ -228,39 +226,15 @@ fn to_rel_strings(workspace_root: &Path, paths: &[PathBuf]) -> Vec<String> {
 
 // region Telemetry & Output Rendering
 
-/// Flushes bounded-label Prometheus batch metrics without heading text, file paths, or UUIDs.
-fn flush_batch_telemetry(workspace_root: &Path, dry_run: bool, telemetry: &BatchTelemetry) {
-    let dir = match std::env::var_os(ENV_TELEMETRY_DIR) {
-        Some(custom) => PathBuf::from(custom),
-        None if !dry_run && telemetry.outcome == BatchStatus::Applied.as_str() => {
-            workspace_root.join(".cache").join("telemetry")
-        }
-        None => return,
-    };
-    if fs::create_dir_all(&dir).is_err() {
-        return;
-    }
-    let dur_secs = telemetry.duration_us as f64 / 1_000_000.0;
-    let outcome = telemetry.outcome;
-    let body = format!(
-        "# HELP orgfmt_dep_batch_runs_total Total batch dependency runs by bounded outcome.\n\
-         # TYPE orgfmt_dep_batch_runs_total counter\n\
-         orgfmt_dep_batch_runs_total{{outcome=\"{outcome}\"}} 1\n\
-         # HELP orgfmt_dep_batch_duration_seconds Batch dependency execution duration in seconds.\n\
-         # TYPE orgfmt_dep_batch_duration_seconds gauge\n\
-         orgfmt_dep_batch_duration_seconds{{outcome=\"{outcome}\"}} {dur_secs:.6}\n\
-         # HELP orgfmt_dep_batch_edges_total Edges processed in the batch dependency run.\n\
-         # TYPE orgfmt_dep_batch_edges_total gauge\n\
-         orgfmt_dep_batch_edges_total{{outcome=\"{outcome}\"}} {}\n\
-         # HELP orgfmt_dep_batch_ids_minted_total Heading IDs minted in the batch dependency run.\n\
-         # TYPE orgfmt_dep_batch_ids_minted_total gauge\n\
-         orgfmt_dep_batch_ids_minted_total{{outcome=\"{outcome}\"}} {}\n\
-         # HELP orgfmt_dep_batch_files_changed_total Org files changed in the batch dependency run.\n\
-         # TYPE orgfmt_dep_batch_files_changed_total gauge\n\
-         orgfmt_dep_batch_files_changed_total{{outcome=\"{outcome}\"}} {}\n",
-        telemetry.edges_count, telemetry.ids_minted, telemetry.files_changed
-    );
-    let _ = fs::write(dir.join(BATCH_PROM_FILENAME), body);
+/// Exports bounded-label OTLP batch metrics without heading text, file paths, or UUIDs.
+fn flush_batch_telemetry(telemetry: &BatchTelemetry) {
+    export_batch_metrics(&BatchMetrics {
+        outcome: telemetry.outcome,
+        duration_secs: telemetry.duration_us as f64 / 1_000_000.0,
+        edges: telemetry.edges_count as u64,
+        ids_minted: telemetry.ids_minted as u64,
+        files_changed: telemetry.files_changed as u64,
+    });
 }
 
 /// Renders [`BatchCommandOutput`] in JSON or human-readable format.
@@ -307,7 +281,7 @@ fn emit_early_rejection(args: &DepBatchArgs, started: Instant, code: &str, messa
         files_changed: 0,
         outcome: BatchStatus::Rejected.as_str(),
     };
-    flush_batch_telemetry(&ws, args.dry_run, &telemetry);
+    flush_batch_telemetry(&telemetry);
     let output = BatchCommandOutput {
         command: "dep-batch",
         status: BatchStatus::Rejected,
@@ -392,7 +366,7 @@ pub(crate) fn run_dep_batch(args: DepBatchArgs, no_cache: bool) -> i32 {
         files_changed,
         outcome: status.as_str(),
     };
-    flush_batch_telemetry(&plan.workspace_root, args.dry_run, &telemetry);
+    flush_batch_telemetry(&telemetry);
 
     let output = BatchCommandOutput {
         command: "dep-batch",

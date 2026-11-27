@@ -5,6 +5,7 @@
 
 pub(crate) mod diagnostics;
 pub(crate) mod intelligence;
+pub(crate) mod metrics;
 pub(crate) mod navigation;
 pub(crate) mod refactor_tokens;
 
@@ -25,6 +26,7 @@ use org_tools_core::files::collect_org_files;
 use org_tools_core::source::SourceFile;
 
 use self::diagnostics::{handle_doc_notification, record_request, route_request};
+use self::metrics::LspTelemetry;
 use super::mcp::confinement::resolve_startup_workspace;
 use super::mcp::framing::{read_frame, write_frame, FramingMode, IncomingFrame};
 use crate::{EXIT_ERROR, EXIT_OK};
@@ -72,17 +74,6 @@ impl Clone for OpenDocument {
     }
 }
 
-/// Prometheus metrics and JSONL event telemetry store for LSP sessions.
-#[derive(Debug, Default)]
-pub(crate) struct LspTelemetry {
-    /// Total requests processed by `(method, status)`.
-    pub(crate) requests_total: HashMap<(String, String), u64>,
-    /// Last observed request duration in seconds by `method`.
-    pub(crate) request_durations: HashMap<String, f64>,
-    /// Total diagnostics published by `severity`.
-    pub(crate) diagnostics_published_total: HashMap<String, u64>,
-}
-
 // endregion
 
 // region Session State
@@ -109,7 +100,7 @@ pub(crate) struct LspSession {
     pub(crate) is_shutdown: bool,
     /// Desired process exit code after `exit` notification.
     pub(crate) exit_code: Option<i32>,
-    /// Telemetry metrics and event recorder.
+    /// OTLP metrics recorder (no-op unless a collector endpoint is configured).
     pub(crate) telemetry: LspTelemetry,
     /// Active framing mode detected on incoming messages.
     pub(crate) framing_mode: FramingMode,
@@ -133,7 +124,7 @@ impl LspSession {
             is_initialized: false,
             is_shutdown: false,
             exit_code: None,
-            telemetry: LspTelemetry::default(),
+            telemetry: LspTelemetry::new(),
             framing_mode: FramingMode::ContentLength,
             explicit_workspace,
         })
@@ -428,6 +419,7 @@ pub(crate) fn run_lsp(args: LspArgs, no_cache: bool) -> i32 {
             Ok(None) | Err(_) => break,
         }
     }
+    session.telemetry.shutdown();
     session.exit_code.unwrap_or(EXIT_OK)
 }
 

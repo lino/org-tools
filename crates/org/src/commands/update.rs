@@ -6,6 +6,8 @@
 
 #[path = "update_dep.rs"]
 mod update_dep;
+#[path = "update_dep_batch.rs"]
+mod update_dep_batch;
 #[path = "update_planning.rs"]
 pub(crate) mod update_planning;
 
@@ -391,13 +393,13 @@ pub(crate) fn resolve_single_target(
 // region Subcommand Dispatch
 
 /// Dispatches property, tag, dependency, cookie, and table `org update` subcommands.
-fn run_metadata_or_table_update(command: UpdateCommand) -> i32 {
+fn run_metadata_or_table_update(command: UpdateCommand, no_cache: bool) -> i32 {
     match command {
         UpdateCommand::SetProperty(args) => run_set_property(args),
         UpdateCommand::DeleteProperty(args) => run_delete_property(args),
         UpdateCommand::SetTags(args) => run_set_tags(args),
         UpdateCommand::Link(args) => super::update_property::run_link(args),
-        UpdateCommand::Dep { command } => run_dep(command),
+        UpdateCommand::Dep { command } => run_dep(command, no_cache),
         UpdateCommand::AddCookie {
             paths,
             recursive,
@@ -415,14 +417,14 @@ fn run_metadata_or_table_update(command: UpdateCommand) -> i32 {
 }
 
 /// Runs the `update` subcommand.
-pub(crate) fn run_update(command: UpdateCommand) -> i32 {
+pub(crate) fn run_update(command: UpdateCommand, no_cache: bool) -> i32 {
     match command {
         UpdateCommand::AddId(args) => run_add_id(*args),
         UpdateCommand::SetState(args) => run_set_state(*args),
         UpdateCommand::SetScheduled(args) => run_set_scheduled(*args),
         UpdateCommand::SetDeadline(args) => run_set_deadline(*args),
         UpdateCommand::AddTodo(args) => run_add_todo(*args),
-        other => run_metadata_or_table_update(other),
+        other => run_metadata_or_table_update(other, no_cache),
     }
 }
 

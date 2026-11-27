@@ -204,7 +204,7 @@ fn dispatch_command(command: OrgCommand, no_cache: bool) -> i32 {
         }
         OrgCommand::Query { command } => run_query(command, no_cache),
         OrgCommand::Next(args) => run_next(*args),
-        OrgCommand::Update { command } => run_update(command),
+        OrgCommand::Update { command } => run_update(command, no_cache),
         OrgCommand::Clock { command } => run_clock(command),
         OrgCommand::Export { command } => run_export(command),
         OrgCommand::Fleeting { command } => run_fleeting(command, no_cache),

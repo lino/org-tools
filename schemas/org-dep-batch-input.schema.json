@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://org-tools.dev/schemas/org-dep-batch-input.schema.json",
+  "title": "org update dep batch JSON input",
+  "description": "Request payload for 'org update dep batch --input <file|->' declaring symmetric org-edna dependency edges.",
+  "type": "object",
+  "required": ["edges"],
+  "additionalProperties": false,
+  "properties": {
+    "edges": {
+      "type": "array",
+      "minItems": 1,
+      "description": "Nonempty ordered list of dependency edges to validate and wire.",
+      "items": {
+        "type": "object",
+        "required": ["blocker", "blocked"],
+        "additionalProperties": false,
+        "properties": {
+          "blocker": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Heading locator for the upstream prerequisite entry."
+          },
+          "blocked": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Heading locator for the downstream dependent entry."
+          },
+          "trigger_state": {
+            "type": "string",
+            "minLength": 1,
+            "default": "NEXT",
+            "description": "Downstream TODO keyword triggered when the blocker completes (defaults to NEXT)."
+          }
+        }
+      }
+    }
+  }
+}

@@ -18,6 +18,7 @@ use org_tools_core::locator::{resolve_locator, OrgLocator, ResolvedEntry};
 use org_tools_core::property::{delete_property, set_property};
 use org_tools_core::source::SourceFile;
 
+use super::update_dep_batch::{run_dep_batch, DepBatchArgs};
 use crate::commands::{output_mutation, MutationDetail, MutationOutputFormat, MutationResult};
 use crate::{EXIT_ERROR, EXIT_OK};
 
@@ -33,6 +34,8 @@ pub(crate) enum DepCommand {
     Add(DepAddArgs),
     /// Remove symmetric :BLOCKER: and :TRIGGER: dependencies between two entries.
     Remove(DepRemoveArgs),
+    /// Assign missing heading IDs and wire multiple symmetric dependencies in one invocation.
+    Batch(DepBatchArgs),
 }
 
 /// CLI arguments for `org update dep add`.
@@ -40,22 +43,17 @@ pub(crate) enum DepCommand {
 pub(crate) struct DepAddArgs {
     /// Locator of the upstream blocking entry (`<BLOCKER_LOCATOR>`).
     pub(crate) blocker: String,
-
     /// Locator of the downstream blocked entry (`<BLOCKED_LOCATOR>`).
     pub(crate) blocked: String,
-
     /// Downstream TODO state triggered when `<blocker>` completes.
     #[arg(long, default_value = DEFAULT_TRIGGER_STATE)]
     pub(crate) trigger_state: String,
-
     /// Optional workspace root directory for cross-file resolution and cycle checks.
     #[arg(long, value_hint = ValueHint::DirPath)]
     pub(crate) workspace: Option<PathBuf>,
-
     /// Preview dependency mutations without writing files.
     #[arg(long)]
     pub(crate) dry_run: bool,
-
     /// Output format.
     #[arg(long, value_enum, default_value = "human")]
     pub(crate) format: MutationOutputFormat,
@@ -436,11 +434,12 @@ fn finalize_dep_mutation(
     EXIT_OK
 }
 
-/// Dispatches `org update dep` subcommands (`add` and `remove`).
-pub(crate) fn run_dep(command: DepCommand) -> i32 {
+/// Dispatches `org update dep` subcommands (`add`, `remove`, and `batch`).
+pub(crate) fn run_dep(command: DepCommand, no_cache: bool) -> i32 {
     match command {
         DepCommand::Add(args) => run_dep_add(args),
         DepCommand::Remove(args) => run_dep_remove(args),
+        DepCommand::Batch(args) => run_dep_batch(args, no_cache),
     }
 }
 

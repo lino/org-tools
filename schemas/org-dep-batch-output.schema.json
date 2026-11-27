@@ -1,0 +1,154 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://org-tools.dev/schemas/org-dep-batch-output.schema.json",
+  "title": "org update dep batch JSON output",
+  "description": "Structured result payload emitted by 'org update dep batch --format json'.",
+  "type": "object",
+  "required": [
+    "command",
+    "status",
+    "dry_run",
+    "workspace",
+    "written_paths",
+    "planned_paths",
+    "pending_paths",
+    "id_allocations",
+    "edges",
+    "diagnostics",
+    "cache",
+    "telemetry"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "command": {
+      "type": "string",
+      "const": "dep-batch",
+      "description": "Canonical subcommand identifier."
+    },
+    "status": {
+      "type": "string",
+      "enum": ["applied", "noop", "planned", "rejected", "partial"],
+      "description": "Overall batch outcome status."
+    },
+    "dry_run": {
+      "type": "boolean",
+      "description": "Whether --dry-run prevented file writes and cache updates."
+    },
+    "workspace": {
+      "type": "string",
+      "description": "Canonical workspace root boundary searched."
+    },
+    "written_paths": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Workspace-relative paths atomically replaced on disk."
+    },
+    "planned_paths": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Workspace-relative paths planned for replacement."
+    },
+    "pending_paths": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Workspace-relative paths remaining unwritten after a mid-write failure or abort."
+    },
+    "id_allocations": {
+      "type": "array",
+      "description": "Heading :ID: values minted in memory for ID-less endpoints.",
+      "items": {
+        "type": "object",
+        "required": ["locator", "file", "line", "id", "provisional"],
+        "additionalProperties": false,
+        "properties": {
+          "locator": { "type": "string" },
+          "file": { "type": "string" },
+          "line": { "type": "integer", "minimum": 1 },
+          "id": { "type": "string" },
+          "provisional": { "type": "boolean" }
+        }
+      }
+    },
+    "edges": {
+      "type": "array",
+      "description": "Per-edge results in input order.",
+      "items": {
+        "type": "object",
+        "required": ["edge_index", "blocker", "blocked", "trigger_state", "status"],
+        "additionalProperties": false,
+        "properties": {
+          "edge_index": { "type": "integer", "minimum": 0 },
+          "blocker": { "type": "string" },
+          "blocked": { "type": "string" },
+          "trigger_state": { "type": "string" },
+          "blocker_id": { "type": "string" },
+          "blocked_id": { "type": "string" },
+          "status": {
+            "type": "string",
+            "enum": ["added", "already_present", "rejected"]
+          }
+        }
+      }
+    },
+    "diagnostics": {
+      "type": "array",
+      "description": "Actionable validation, cycle, conflict, or write diagnostics.",
+      "items": {
+        "type": "object",
+        "required": ["code", "message"],
+        "additionalProperties": false,
+        "properties": {
+          "code": { "type": "string" },
+          "message": { "type": "string" },
+          "edge_index": { "type": "integer", "minimum": 0 },
+          "endpoint_role": {
+            "type": "string",
+            "enum": ["blocker", "blocked"]
+          },
+          "locator": { "type": "string" },
+          "workspace": { "type": "string" },
+          "cycle_path": {
+            "type": "array",
+            "items": { "type": "string" }
+          }
+        }
+      }
+    },
+    "cache": {
+      "type": "object",
+      "required": ["status"],
+      "additionalProperties": false,
+      "description": "Write-through WorkspaceCache synchronization status reported separately from file writes.",
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": ["synced", "skipped", "failed"]
+        },
+        "error": { "type": "string" }
+      }
+    },
+    "telemetry": {
+      "type": "object",
+      "required": [
+        "duration_us",
+        "files_scanned",
+        "edges_count",
+        "ids_minted",
+        "files_changed",
+        "outcome"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "duration_us": { "type": "integer", "minimum": 0 },
+        "files_scanned": { "type": "integer", "minimum": 0 },
+        "edges_count": { "type": "integer", "minimum": 0 },
+        "ids_minted": { "type": "integer", "minimum": 0 },
+        "files_changed": { "type": "integer", "minimum": 0 },
+        "outcome": {
+          "type": "string",
+          "enum": ["applied", "noop", "planned", "rejected", "partial"]
+        }
+      }
+    }
+  }
+}

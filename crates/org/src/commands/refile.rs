@@ -228,7 +228,7 @@ pub(crate) fn commit_refile_writes(
 }
 
 /// Applies automatic `:agenda:` filetag upkeep to `outcome`'s destination and source buffers.
-fn sync_refile_agenda_tags(
+pub(crate) fn sync_refile_agenda_tags(
     source_file: &Path,
     dest_file: &Path,
     outcome: &mut RefileOutcome,

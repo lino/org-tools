@@ -21,6 +21,7 @@ use org_tools_core::gtd_roam::{
 };
 
 use super::roam_capture::{resolve_editor_command, run_interactive_editor};
+use super::roam_gtd_clarify::{run_gtd_clarify, RoamGtdClarifyArgs};
 use super::update::invalidate_warm_workspace_caches;
 use super::{output_mutation, MutationDetail, MutationOutputFormat, MutationResult};
 use crate::{EXIT_ERROR, EXIT_OK};
@@ -54,6 +55,8 @@ pub(crate) enum RoamGtdCommand {
     Inbox(Box<RoamGtdInboxArgs>),
     /// Create a new GTD project node at `<roam_dir>/<gtd_subdir>/projects/<slug>.org`.
     Project(Box<RoamGtdProjectArgs>),
+    /// Clarify inbox entries: set state, dates, properties, and refile (single, stdin, or `--input` batch).
+    Clarify(Box<RoamGtdClarifyArgs>),
 }
 
 /// CLI arguments for `org roam gtd inbox`.
@@ -416,11 +419,12 @@ fn run_gtd_project(args: RoamGtdProjectArgs, no_cache: bool) -> i32 {
     )
 }
 
-/// Dispatches `org roam gtd` subcommands (`inbox`, `project`).
+/// Dispatches `org roam gtd` subcommands (`inbox`, `project`, `clarify`).
 pub(crate) fn run_roam_gtd(command: RoamGtdCommand, no_cache: bool) -> i32 {
     match command {
         RoamGtdCommand::Inbox(args) => run_gtd_inbox(*args, no_cache),
         RoamGtdCommand::Project(args) => run_gtd_project(*args, no_cache),
+        RoamGtdCommand::Clarify(args) => run_gtd_clarify(*args, no_cache),
     }
 }
 

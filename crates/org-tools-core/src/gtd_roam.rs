@@ -6,6 +6,7 @@
 //! and format-agnostic `stdin` locator parsing.
 
 mod builders;
+mod clarify;
 mod filter;
 mod stdin;
 
@@ -23,6 +24,7 @@ pub use builders::{
     build_gtd_inbox_entry_buffer, build_gtd_project_file_buffer, is_plain_org_path_target,
     is_same_org_file, parse_flexible_locator, resolve_flexible_in_document, GtdInboxEntrySpec,
 };
+pub use clarify::{apply_clarify_edits, ClarifiedEntry, ClarifyEdits};
 pub use filter::{
     entry_contexts, entry_matches_next_filter, inherited_property, is_leaf_actionable_for_next,
     next_candidate_sort_key, parse_effort_minutes, NextGroupBy, NextQueryFilter,

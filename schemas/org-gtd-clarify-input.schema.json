@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://org-tools.dev/schemas/org-gtd-clarify-input.schema.json",
+  "title": "org roam gtd clarify JSON input",
+  "description": "Request payload for 'org roam gtd clarify --input <file|->' applying heterogeneous per-item state, date, property, and refile edits.",
+  "type": "object",
+  "required": ["items"],
+  "additionalProperties": false,
+  "properties": {
+    "items": {
+      "type": "array",
+      "minItems": 1,
+      "description": "Nonempty ordered list of entries to clarify; every item is validated before anything is written.",
+      "items": {
+        "type": "object",
+        "required": ["locator"],
+        "additionalProperties": false,
+        "properties": {
+          "locator": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Source heading locator (id:<uuid>, <file>::#<custom-id>, <file>::*/Path, or <file>::<line>)."
+          },
+          "state": {
+            "type": "string",
+            "minLength": 1,
+            "description": "New TODO keyword; must be declared by the source document."
+          },
+          "scheduled": {
+            "type": "string",
+            "minLength": 1,
+            "description": "SCHEDULED: spec (YYYY-MM-DD, <...>, relative shift, or clear)."
+          },
+          "deadline": {
+            "type": "string",
+            "minLength": 1,
+            "description": "DEADLINE: spec (YYYY-MM-DD, <...>, relative shift, or clear)."
+          },
+          "properties": {
+            "type": "object",
+            "description": "Property drawer assignments applied in key order.",
+            "additionalProperties": { "type": "string" }
+          },
+          "to": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Refile destination: heading locator, org-roam node title/alias/ID, or .org file path."
+          },
+          "as_root": {
+            "type": "boolean",
+            "default": false,
+            "description": "Refile as a top-level heading at the end of the destination file."
+          }
+        }
+      }
+    }
+  }
+}

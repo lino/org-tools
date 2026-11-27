@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://org-tools.dev/schemas/org-gtd-clarify-output.schema.json",
+  "title": "org roam gtd clarify JSON output",
+  "description": "Envelope emitted by 'org roam gtd clarify --format json' with per-item status and stable final locators.",
+  "type": "object",
+  "required": ["command", "status", "dry_run", "items", "files_written", "files_planned", "diagnostics"],
+  "additionalProperties": false,
+  "properties": {
+    "command": { "const": "gtd-clarify" },
+    "status": {
+      "enum": ["applied", "planned", "noop", "rejected"],
+      "description": "Overall batch outcome; 'rejected' means nothing was written."
+    },
+    "dry_run": { "type": "boolean" },
+    "items": {
+      "type": "array",
+      "description": "Per-item results in input order.",
+      "items": {
+        "type": "object",
+        "required": ["index", "locator", "status", "actions"],
+        "additionalProperties": false,
+        "properties": {
+          "index": { "type": "integer", "minimum": 0 },
+          "locator": { "type": "string", "description": "Source locator as supplied." },
+          "status": { "enum": ["applied", "planned", "unchanged", "rejected", "skipped"] },
+          "actions": {
+            "type": "array",
+            "items": { "type": "string" },
+            "description": "Edits that changed the entry (state:<KW>, scheduled, deadline, property:<KEY>, refile)."
+          },
+          "final_locator": { "type": "string", "description": "Stable locator of the entry after the batch (id: when available)." },
+          "file": { "type": "string", "description": "File holding the entry after the batch." },
+          "line": { "type": "integer", "minimum": 1, "description": "One-based heading line after the batch." },
+          "destination": { "type": "string", "description": "Destination file when the entry was refiled." },
+          "error": { "type": "string", "description": "Failure message for rejected items." }
+        }
+      }
+    },
+    "files_written": { "type": "array", "items": { "type": "string" } },
+    "files_planned": { "type": "array", "items": { "type": "string" } },
+    "diagnostics": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["code", "message"],
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "enum": [
+              "INVALID_INPUT",
+              "EMPTY_ITEM",
+              "UNRESOLVED_LOCATOR",
+              "INVALID_EDIT",
+              "INVALID_DESTINATION",
+              "REFILE_FAILED",
+              "WRITE_FAILED"
+            ]
+          },
+          "message": { "type": "string" },
+          "item_index": { "type": "integer", "minimum": 0 }
+        }
+      }
+    }
+  }
+}

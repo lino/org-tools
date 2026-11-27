@@ -56,7 +56,7 @@ pub(crate) enum SchemaListFormat {
 /// Flattened CLI arguments and flags for `org schema`.
 #[derive(Debug, Clone, Args)]
 pub(crate) struct SchemaCommandArgs {
-    /// Schema name (`fmt`, `query`, `agenda`, `columns`, `show`, `update`, `clock-status`, `clock-report`, `jscalendar`, `roam`, `fleeting`, `blocked`, `why-blocked`, `stuck`, `deps`, `dep-batch-input`, `dep-batch-output`).
+    /// Schema name (`fmt`, `query`, `agenda`, `columns`, `show`, `update`, `clock-status`, `clock-report`, `jscalendar`, `roam`, `fleeting`, `blocked`, `why-blocked`, `stuck`, `deps`, `dep-batch-input`, `dep-batch-output`, `gtd-clarify-input`, `gtd-clarify-output`).
     #[arg(
         value_name = "NAME",
         required_unless_present = "list",
@@ -319,6 +319,22 @@ const SCHEMA_REGISTRY: &[SchemaEntry] = &[
         path: "schemas/org-dep-batch-output.schema.json",
         description: "Schema for the JSON output of 'org update dep batch --format json'.",
         body: include_str!("../../schemas/org-dep-batch-output.schema.json"),
+    },
+    SchemaEntry {
+        name: "gtd-clarify-input",
+        aliases: &["gtd-clarify-input", "gtd_clarify_input", "org-gtd-clarify-input"],
+        id: "https://org-tools.dev/schemas/org-gtd-clarify-input.schema.json",
+        path: "schemas/org-gtd-clarify-input.schema.json",
+        description: "Schema for the JSON input of 'org roam gtd clarify --input <file|->'.",
+        body: include_str!("../../schemas/org-gtd-clarify-input.schema.json"),
+    },
+    SchemaEntry {
+        name: "gtd-clarify-output",
+        aliases: &["gtd-clarify-output", "gtd_clarify_output", "org-gtd-clarify-output"],
+        id: "https://org-tools.dev/schemas/org-gtd-clarify-output.schema.json",
+        path: "schemas/org-gtd-clarify-output.schema.json",
+        description: "Schema for the JSON output of 'org roam gtd clarify --format json'.",
+        body: include_str!("../../schemas/org-gtd-clarify-output.schema.json"),
     },
 ];
 

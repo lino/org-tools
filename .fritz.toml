@@ -7,7 +7,7 @@
 [workspace]
 mode = "hub"
 project = "orgfmt"
-backend = "metrorg"
+backend = "org"
 hub_env_var = "BABELSBERG_HUB"
 local_plan_dir = ".plan"
 metrorg_bin_env_var = "METRORG_BIN"

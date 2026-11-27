@@ -54,6 +54,12 @@ It ensures you focus solely on actionable tasks that match your current context 
    org update dep add 'vaults/work/gtd/projects/q3-infrastructure.org::*/Call hardware vendor' \
      'vaults/work/gtd/projects/q3-infrastructure.org::*/Draft Q3 budget'
    ```
+1. Clarify several inbox entries in one atomic step: set state, dates, properties, and destination per item.
+   ```sh
+   org roam gtd clarify --input clarify.json --workspace vaults/work --dry-run --format json
+   org roam gtd clarify --input clarify.json --workspace vaults/work
+   ```
+   The request lists `items` with a `locator` plus optional `state`, `scheduled`, `deadline`, `properties`, and `to`. If any item fails, nothing is written; the result lists each entry's stable `final_locator`.
 1. Find your immediate next action using `org next` with project, context, and effort filters.
    ```sh
    org next --roam-dir work --project "Q3 Infrastructure" --context @office --max-effort 1:00 --pick

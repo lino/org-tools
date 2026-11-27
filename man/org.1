@@ -53,7 +53,10 @@ Inspect active clocks (`status`), generate duration and effort variance reports 
 Export scheduled and deadline entries to iCalendar (`ical`), RFC 8984 JSCalendar (`jscalendar`), or GitHub Flavored Markdown (`md`).
 .TP
 .B roam \fISUBCOMMAND\fR
-Inspect `org-roam` v2 nodes (`node`), incoming backlinks (`backlinks`), outgoing links (`links`), and workspace link graphs (`graph`).
+Inspect `org-roam` v2 nodes (`node`), incoming backlinks (`backlinks`), outgoing links (`links`), and workspace link graphs (`graph`), plus GTD inbox capture and clarification (`gtd inbox`, `gtd project`, `gtd clarify`).
+.TP
+.B roam gtd clarify \fR[\fILOCATOR\fR] [\fB\-\-input\fR \fIFILE|\-\fR] [\fB\-\-state\fR \fIKW\fR] [\fB\-\-scheduled\fR \fISPEC\fR] [\fB\-\-deadline\fR \fISPEC\fR] [\fB\-\-property\fR \fIKEY=VALUE\fR] [\fB\-\-to\fR \fIDEST\fR] [\fB\-\-dry\-run\fR]
+Clarify inbox entries by setting state, planning dates, and properties and by refiling them. With \fB\-\-input\fR a JSON request (`org schema gtd-clarify-input`) carries heterogeneous per-item edits; all items are validated in memory and written atomically, otherwise nothing changes (exit code 2). Locators piped on stdin share the flag edits. JSON output (`org schema gtd-clarify-output`) reports per-item status and stable final locators.
 .TP
 .B cache \fISUBCOMMAND\fR
 Inspect (`status`), rebuild (`rebuild`), or remove (`clear`) the incremental SQLite and FTS5 workspace cache.

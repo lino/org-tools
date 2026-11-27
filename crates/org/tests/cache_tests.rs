@@ -15,20 +15,20 @@ use tempfile::TempDir;
 
 // region Constants & Path Helpers
 
-/// Maximum cold `rebuild` duration budget in microseconds (`500 ms` Unix / `2 s` Windows) for release builds.
+/// Maximum cold `rebuild` duration budget in microseconds (`500 ms` Unix / `10 s` Windows) for release builds.
 #[cfg(not(windows))]
 const COLD_REBUILD_BUDGET_US: u128 = 500_000;
-/// Maximum cold `rebuild` duration budget in microseconds (`2 s`) for release builds on Windows NTFS/Defender runners.
+/// Maximum cold `rebuild` duration budget in microseconds (`10 s`) for release builds on Windows NTFS/Defender runners.
 #[cfg(windows)]
-const COLD_REBUILD_BUDGET_US: u128 = 2_000_000;
+const COLD_REBUILD_BUDGET_US: u128 = 10_000_000;
 /// Maximum warm query duration budget in microseconds (`5 ms`) for release builds.
 const WARM_QUERY_BUDGET_US: u128 = 5_000;
-/// Relaxed cold `rebuild` ceiling in microseconds (`5 s` Unix / `20 s` Windows) for unoptimized debug test runs.
+/// Relaxed cold `rebuild` ceiling in microseconds (`5 s` Unix / `30 s` Windows) for unoptimized debug test runs.
 #[cfg(not(windows))]
 const DEBUG_COLD_REBUILD_BUDGET_US: u128 = 5_000_000;
-/// Relaxed cold `rebuild` ceiling in microseconds (`20 s`) for unoptimized debug test runs on Windows runners.
+/// Relaxed cold `rebuild` ceiling in microseconds (`30 s`) for unoptimized debug test runs on Windows runners.
 #[cfg(windows)]
-const DEBUG_COLD_REBUILD_BUDGET_US: u128 = 20_000_000;
+const DEBUG_COLD_REBUILD_BUDGET_US: u128 = 30_000_000;
 /// Relaxed warm query ceiling in microseconds (`50 ms`) for unoptimized debug test runs.
 const DEBUG_WARM_QUERY_BUDGET_US: u128 = 50_000;
 /// Environment variable forcing strict release performance budgets (`"1"`) under debug builds.

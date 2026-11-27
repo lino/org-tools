@@ -8,13 +8,21 @@
 //! initial snapshot, mints missing heading `:ID:` values in memory, validates
 //! trigger-state consistency and combined `:BLOCKER:` acyclicity, and replaces
 //! each changed file atomically at most once.
+//!
+//! A request may also declare new tasks with request-local aliases. Headings are
+//! created under existing destinations in the same staged snapshot before the
+//! edges (which may reference `alias:<name>`) are validated, so a rejected
+//! request never writes anything and an exact retry reuses the persisted tasks.
 
 mod commit;
 mod cycle;
 mod plan;
 mod resolve;
 mod stage;
+mod tasks;
 
+#[cfg(test)]
+mod tasks_tests;
 #[cfg(test)]
 mod tests;
 
@@ -22,8 +30,12 @@ use std::path::{Path, PathBuf};
 
 use serde::Serialize;
 
+use crate::property::uuid_v5;
+
 pub use commit::{commit_dep_batch, commit_dep_batch_with_writer, BatchCommitReport};
-pub use plan::{plan_dep_batch, plan_dep_batch_with_id_gen};
+pub use plan::{
+    plan_batch_request, plan_batch_request_with_id_gen, plan_dep_batch, plan_dep_batch_with_id_gen,
+};
 
 // region Constants & Error Codes
 
@@ -68,6 +80,37 @@ pub const ERR_CONCURRENT_MODIFICATION: &str = "CONCURRENT_MODIFICATION";
 
 /// Error code emitted when atomic replacement of a target file fails.
 pub const ERR_WRITE_FAILED: &str = "WRITE_FAILED";
+
+/// Error code emitted when a task alias is empty, malformed, or declared twice.
+pub const ERR_DUPLICATE_ALIAS: &str = "DUPLICATE_ALIAS";
+
+/// Error code emitted when an edge references an alias no task declares.
+pub const ERR_UNKNOWN_ALIAS: &str = "UNKNOWN_ALIAS";
+
+/// Error code emitted when a task has an empty title, keyword, tag, or stable ID.
+pub const ERR_INVALID_TASK: &str = "INVALID_TASK";
+
+/// Error code emitted when two tasks in one request claim the same stable `id`.
+pub const ERR_DUPLICATE_TASK_ID: &str = "DUPLICATE_TASK_ID";
+
+/// Error code emitted when a stable task `id` belongs to a file-level node.
+pub const ERR_TASK_ID_CONFLICT: &str = "TASK_ID_CONFLICT";
+
+/// Prefix marking an edge endpoint as a reference to a request-local task alias.
+pub const ALIAS_REF_PREFIX: &str = "alias:";
+
+/// Default TODO keyword given to tasks created by a batch request.
+pub const DEFAULT_TASK_KEYWORD: &str = "TODO";
+
+/// Property recording the request identity that created a task heading.
+pub const PROP_BATCH_REQUEST: &str = "BATCH_REQUEST";
+
+/// Property recording the request-local alias of a created task heading.
+pub const PROP_BATCH_ALIAS: &str = "BATCH_ALIAS";
+
+/// Fixed UUIDv5 namespace used to derive request identities from request content.
+const REQUEST_ID_NAMESPACE: uuid::Uuid =
+    uuid::Uuid::from_u128(0x6f1d_52a4_8c3e_4b7a_9d20_71c5_e0b3_a4f8);
 
 // endregion
 
@@ -123,7 +166,7 @@ impl EndpointRole {
 }
 
 /// Single requested dependency edge in a batch request.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct BatchEdgeInput {
     /// Raw locator string for the upstream prerequisite heading.
     pub blocker: String,
@@ -131,6 +174,90 @@ pub struct BatchEdgeInput {
     pub blocked: String,
     /// Downstream TODO keyword triggered on completion (defaults to `"NEXT"`).
     pub trigger_state: String,
+}
+
+/// One task heading a batch request asks to create under an existing destination.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct BatchTaskInput {
+    /// Request-local alias that edges reference as `alias:<name>`.
+    pub alias: String,
+    /// Heading locator of the existing parent the task is created under.
+    pub destination: String,
+    /// Heading title text of the new task.
+    pub title: String,
+    /// TODO keyword of the new task (defaults to `"TODO"`).
+    pub keyword: String,
+    /// Tags attached to the new task heading.
+    pub tags: Vec<String>,
+    /// Caller-provided stable `:ID:` that makes retries reuse the task.
+    pub id: Option<String>,
+}
+
+/// Complete batch request: tasks to create plus the dependency edges to wire.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct BatchRequestInput {
+    /// Caller-provided stable request identity (derived from content when absent).
+    pub request_id: Option<String>,
+    /// Task headings to create under existing destinations.
+    pub tasks: Vec<BatchTaskInput>,
+    /// Dependency edges whose endpoints are locators or `alias:<name>` references.
+    pub edges: Vec<BatchEdgeInput>,
+}
+
+impl BatchRequestInput {
+    /// Wraps `edges` in an edge-only request without tasks or a request identity.
+    pub fn edges_only(edges: &[BatchEdgeInput]) -> Self {
+        Self {
+            request_id: None,
+            tasks: Vec::new(),
+            edges: edges.to_vec(),
+        }
+    }
+
+    /// Returns the caller-provided request identity or a UUIDv5 derived from the content.
+    pub fn effective_request_id(&self) -> String {
+        if let Some(id) = self
+            .request_id
+            .as_deref()
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+        {
+            return id.to_string();
+        }
+        let canonical = serde_json::to_string(&(&self.tasks, &self.edges)).unwrap_or_default();
+        uuid_v5(&REQUEST_ID_NAMESPACE, &canonical).to_string()
+    }
+}
+
+/// Whether a requested task heading was created now or found from an earlier run.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum BatchTaskStatus {
+    /// A new heading is created (or planned under `--dry-run`).
+    Created,
+    /// An earlier run already persisted the heading, so it is reused unchanged.
+    Reused,
+}
+
+/// Alias-to-heading resolution reported for one requested task.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct BatchTaskResult {
+    /// Zero-based index into the input `tasks` array.
+    pub task_index: usize,
+    /// Request-local alias declared by the task.
+    pub alias: String,
+    /// `:ID:` of the created or reused heading.
+    pub id: String,
+    /// Actionable heading locator relative to the workspace root.
+    pub locator: String,
+    /// Workspace-relative file path using `/` separators.
+    pub file: String,
+    /// 1-based heading line number in the staged snapshot.
+    pub line: usize,
+    /// Whether the heading was created or reused.
+    pub status: BatchTaskStatus,
+    /// Whether the `:ID:` is a `--dry-run` preview that is never persisted.
+    pub provisional: bool,
 }
 
 /// Outcome of a single edge within a batch result.
@@ -227,6 +354,10 @@ pub struct BatchPlan {
     pub files_scanned: usize,
     /// Overall plan status (`Planned`, `Noop`, or `Rejected`).
     pub status: BatchStatus,
+    /// Request identity persisted on created tasks (`None` without tasks).
+    pub request_id: Option<String>,
+    /// Alias-to-heading results for requested tasks (empty on rejection).
+    pub tasks: Vec<BatchTaskResult>,
     /// Per-edge results in input order.
     pub edges: Vec<BatchEdgeResult>,
     /// Heading `:ID:` allocations minted in memory.

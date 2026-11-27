@@ -1,7 +1,7 @@
 // Copyright (C) 2026 org-tools contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Batch dependency planning orchestration and in-memory UUIDv4 allocation.
+//! Batch request planning orchestration and in-memory UUIDv4 allocation.
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -11,9 +11,10 @@ use crate::id::mint_random_uuid_v4;
 use super::cycle::validate_combined_cycles;
 use super::resolve::{EndpointCtx, EndpointKey, WorkspaceSnapshot};
 use super::stage::{apply_staged_mutations, collect_planned_writes};
+use super::tasks;
 use super::{
     workspace_rel_path, BatchDiagnostic, BatchEdgeInput, BatchEdgeResult, BatchEdgeStatus,
-    BatchIdAllocation, BatchPlan, BatchStatus, EndpointRole, ERR_EMPTY_EDGES,
+    BatchIdAllocation, BatchPlan, BatchRequestInput, BatchStatus, EndpointRole, ERR_EMPTY_EDGES,
     ERR_INVALID_TRIGGER_STATE, ERR_SELF_DEPENDENCY,
 };
 
@@ -72,7 +73,7 @@ struct AllocationState<'a, F> {
 
 // region Planning Entrypoint
 
-/// Plans a batch dependency mutation using default RFC 9562 UUIDv4 minting.
+/// Plans an edge-only batch using default RFC 9562 UUIDv4 minting.
 pub fn plan_dep_batch(
     workspace: &Path,
     edges: &[BatchEdgeInput],
@@ -81,7 +82,7 @@ pub fn plan_dep_batch(
     plan_dep_batch_with_id_gen(workspace, edges, dry_run, mint_random_uuid_v4)
 }
 
-/// Plans a batch dependency mutation using a caller-supplied ID generator `mint_id`.
+/// Plans an edge-only batch using a caller-supplied ID generator `mint_id`.
 pub fn plan_dep_batch_with_id_gen<F>(
     workspace: &Path,
     edges: &[BatchEdgeInput],
@@ -91,12 +92,75 @@ pub fn plan_dep_batch_with_id_gen<F>(
 where
     F: FnMut() -> String,
 {
+    plan_batch_request_with_id_gen(
+        workspace,
+        &BatchRequestInput::edges_only(edges),
+        dry_run,
+        mint_id,
+    )
+}
+
+/// Plans a full request (tasks plus edges) using default RFC 9562 UUIDv4 minting.
+pub fn plan_batch_request(
+    workspace: &Path,
+    request: &BatchRequestInput,
+    dry_run: bool,
+) -> Result<BatchPlan, String> {
+    plan_batch_request_with_id_gen(workspace, request, dry_run, mint_random_uuid_v4)
+}
+
+/// Plans a full request using a caller-supplied ID generator `mint_id`.
+///
+/// Tasks are staged into the snapshot first so every edge, including those
+/// referencing `alias:<name>`, is validated against one combined snapshot.
+pub fn plan_batch_request_with_id_gen<F>(
+    workspace: &Path,
+    request: &BatchRequestInput,
+    dry_run: bool,
+    mut mint_id: F,
+) -> Result<BatchPlan, String>
+where
+    F: FnMut() -> String,
+{
     let snapshot = WorkspaceSnapshot::load(workspace)?;
     let files_scanned = snapshot.files.len();
-    if edges.is_empty() {
+    if request.edges.is_empty() && request.tasks.is_empty() {
         return Ok(empty_edges_plan(snapshot.root, files_scanned));
     }
+    let prepared = match tasks::prepare_tasks(&snapshot, request, dry_run, &mut mint_id) {
+        Ok(prepared) => prepared,
+        Err(diagnostics) => {
+            let results = build_rejected_edge_results(&request.edges, &[]);
+            return Ok(rejected_plan(
+                snapshot.root,
+                files_scanned,
+                results,
+                diagnostics,
+            ));
+        }
+    };
+    let edges = tasks::rewrite_alias_refs(&request.edges, &prepared.alias_ids);
+    let working = prepared.snapshot.unwrap_or(snapshot);
+    let mut plan = plan_edges(working, &edges, dry_run, mint_id)?;
+    tasks::restore_raw_locators(&mut plan, &request.edges, &edges);
+    if plan.status != BatchStatus::Rejected && !prepared.results.is_empty() {
+        plan.request_id = Some(request.effective_request_id());
+        plan.tasks = prepared.results;
+    }
+    Ok(plan)
+}
 
+/// Resolves, stages, and cycle-checks `edges` against `snapshot`.
+fn plan_edges<F>(
+    snapshot: WorkspaceSnapshot,
+    edges: &[BatchEdgeInput],
+    dry_run: bool,
+    mint_id: F,
+) -> Result<BatchPlan, String>
+where
+    F: FnMut() -> String,
+{
+    let files_scanned = snapshot.files.len();
     let (resolutions, allocations, mut diagnostics) =
         resolve_all_edges(&snapshot, edges, dry_run, mint_id);
     if !diagnostics.is_empty() {
@@ -118,16 +182,9 @@ where
         .collect();
     let (mut staged, edge_results) =
         apply_staged_mutations(&snapshot, &ready, &allocations, &mut diagnostics)?;
-    if !diagnostics.is_empty() {
-        return Ok(rejected_plan(
-            snapshot.root,
-            files_scanned,
-            mark_all_rejected(edge_results),
-            diagnostics,
-        ));
+    if diagnostics.is_empty() {
+        validate_combined_cycles(&snapshot, &staged, &ready, &mut diagnostics);
     }
-
-    validate_combined_cycles(&snapshot, &staged, &ready, &mut diagnostics);
     if !diagnostics.is_empty() {
         return Ok(rejected_plan(
             snapshot.root,
@@ -147,6 +204,8 @@ where
         workspace_root: snapshot.root,
         files_scanned,
         status,
+        request_id: None,
+        tasks: Vec::new(),
         edges: edge_results,
         id_allocations: allocations,
         planned_files,
@@ -162,7 +221,7 @@ fn empty_edges_plan(root: PathBuf, files_scanned: usize) -> BatchPlan {
         Vec::new(),
         vec![BatchDiagnostic {
             code: ERR_EMPTY_EDGES.to_string(),
-            message: "batch request requires a nonempty 'edges' array".to_string(),
+            message: "batch request requires a nonempty 'edges' or 'tasks' array".to_string(),
             edge_index: None,
             endpoint_role: None,
             locator: None,
@@ -229,16 +288,16 @@ fn resolve_single_edge<F: FnMut() -> String>(
         };
     }
 
-    let bkr_res = state.snapshot.resolve_endpoint(&EndpointCtx {
-        edge_index: idx,
-        role: EndpointRole::Blocker,
-        raw: &edge.blocker,
-    });
-    let bkd_res = state.snapshot.resolve_endpoint(&EndpointCtx {
-        edge_index: idx,
-        role: EndpointRole::Blocked,
-        raw: &edge.blocked,
-    });
+    let bkr_res = state.snapshot.resolve_endpoint(&EndpointCtx::edge(
+        idx,
+        EndpointRole::Blocker,
+        &edge.blocker,
+    ));
+    let bkd_res = state.snapshot.resolve_endpoint(&EndpointCtx::edge(
+        idx,
+        EndpointRole::Blocked,
+        &edge.blocked,
+    ));
     if let Err(d) = &bkr_res {
         state.diagnostics.push((**d).clone());
     }
@@ -382,6 +441,8 @@ fn rejected_plan(
         workspace_root,
         files_scanned,
         status: BatchStatus::Rejected,
+        request_id: None,
+        tasks: Vec::new(),
         edges,
         id_allocations: Vec::new(),
         planned_files: Vec::new(),

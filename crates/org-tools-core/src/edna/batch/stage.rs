@@ -73,7 +73,7 @@ fn init_staged_files(snapshot: &WorkspaceSnapshot) -> BTreeMap<PathBuf, StagedFi
             (
                 p.clone(),
                 StagedFile {
-                    initial_content: sf.content.clone(),
+                    initial_content: sf.origin.clone(),
                     current_content: sf.content.clone(),
                 },
             )

@@ -31,7 +31,9 @@ pub(crate) struct EndpointKey {
 
 /// Single file captured in the immutable initial workspace snapshot.
 pub(crate) struct SnapshotFile {
-    /// Original raw UTF-8 text read from disk.
+    /// Text read from disk, which commits verify is still current before replacing.
+    pub(crate) origin: String,
+    /// Working text, equal to `origin` unless created tasks were staged into it.
     pub(crate) content: String,
     /// Parsed [`OrgDocument`] built from `content`.
     pub(crate) doc: OrgDocument,
@@ -45,17 +47,41 @@ pub(crate) struct WorkspaceSnapshot {
     pub(crate) files: BTreeMap<PathBuf, SnapshotFile>,
     /// Lowercase `:ID:` value -> all matching `(file, optional heading idx)` locations.
     /// `None` entry index denotes a level-0 file `:ID:` node.
-    id_index: HashMap<String, Vec<(PathBuf, Option<usize>)>>,
+    pub(crate) id_index: HashMap<String, Vec<(PathBuf, Option<usize>)>>,
 }
 
 /// Context passed when building an endpoint resolution diagnostic.
 pub(crate) struct EndpointCtx<'a> {
-    /// Zero-based edge index.
-    pub(crate) edge_index: usize,
-    /// Endpoint role (`blocker` or `blocked`).
-    pub(crate) role: EndpointRole,
+    /// Request field path quoted in diagnostics (for example `edges[1].blocker`).
+    pub(crate) field: String,
+    /// Zero-based edge index when the endpoint belongs to an edge.
+    pub(crate) edge_index: Option<usize>,
+    /// Endpoint role when the endpoint belongs to an edge.
+    pub(crate) role: Option<EndpointRole>,
     /// Original raw locator string.
     pub(crate) raw: &'a str,
+}
+
+impl<'a> EndpointCtx<'a> {
+    /// Builds the context for the `role` endpoint of `edges[edge_index]`.
+    pub(crate) fn edge(edge_index: usize, role: EndpointRole, raw: &'a str) -> Self {
+        Self {
+            field: format!("edges[{edge_index}].{}", role.field_name()),
+            edge_index: Some(edge_index),
+            role: Some(role),
+            raw,
+        }
+    }
+
+    /// Builds the context for the `destination` of `tasks[task_index]`.
+    pub(crate) fn task_destination(task_index: usize, raw: &'a str) -> Self {
+        Self {
+            field: format!("tasks[{task_index}].destination"),
+            edge_index: None,
+            role: None,
+            raw,
+        }
+    }
 }
 
 // endregion
@@ -81,7 +107,14 @@ impl WorkspaceSnapshot {
             };
             let doc = OrgDocument::from_source(&SourceFile::new(canon.clone(), content.clone()));
             index_document_ids(&canon, &doc, &mut id_index);
-            files.insert(canon, SnapshotFile { content, doc });
+            files.insert(
+                canon,
+                SnapshotFile {
+                    origin: content.clone(),
+                    content,
+                    doc,
+                },
+            );
         }
 
         Ok(Self {
@@ -137,12 +170,7 @@ impl WorkspaceSnapshot {
             self.make_diag(
                 ctx,
                 ERR_INVALID_LOCATOR,
-                format!(
-                    "edges[{}].{} has invalid locator '{}': {e}",
-                    ctx.edge_index,
-                    ctx.role.field_name(),
-                    ctx.raw
-                ),
+                format!("{} has invalid locator '{}': {e}", ctx.field, ctx.raw),
             )
         })?;
 
@@ -164,7 +192,7 @@ impl WorkspaceSnapshot {
 }
 
 /// Indexes all file-level and heading `:ID:` values in `doc` into `id_index`.
-fn index_document_ids(
+pub(crate) fn index_document_ids(
     file: &Path,
     doc: &OrgDocument,
     id_index: &mut HashMap<String, Vec<(PathBuf, Option<usize>)>>,
@@ -210,9 +238,8 @@ impl WorkspaceSnapshot {
                 ctx,
                 ERR_UNRESOLVED_ENDPOINT,
                 format!(
-                    "edges[{}].{} unresolved locator '{}' in workspace {}",
-                    ctx.edge_index,
-                    ctx.role.field_name(),
+                    "{} unresolved locator '{}' in workspace {}",
+                    ctx.field,
                     ctx.raw,
                     self.root.display()
                 ),
@@ -223,9 +250,8 @@ impl WorkspaceSnapshot {
                 ctx,
                 ERR_DUPLICATE_ID,
                 format!(
-                    "edges[{}].{} matched duplicate :ID: '{}' ({} occurrences) in workspace {}",
-                    ctx.edge_index,
-                    ctx.role.field_name(),
+                    "{} matched duplicate :ID: '{}' ({} occurrences) in workspace {}",
+                    ctx.field,
                     id,
                     matches.len(),
                     self.root.display()
@@ -238,10 +264,8 @@ impl WorkspaceSnapshot {
                 ctx,
                 ERR_FILE_NODE_NOT_ALLOWED,
                 format!(
-                    "edges[{}].{} locator '{}' targets a file-level node instead of a heading",
-                    ctx.edge_index,
-                    ctx.role.field_name(),
-                    ctx.raw
+                    "{} locator '{}' targets a file-level node instead of a heading",
+                    ctx.field, ctx.raw
                 ),
             ));
         };
@@ -269,9 +293,8 @@ impl WorkspaceSnapshot {
                 ctx,
                 ERR_OUTSIDE_WORKSPACE,
                 format!(
-                    "edges[{}].{} locator '{}' resolves outside workspace {}",
-                    ctx.edge_index,
-                    ctx.role.field_name(),
+                    "{} locator '{}' resolves outside workspace {}",
+                    ctx.field,
                     ctx.raw,
                     self.root.display()
                 ),
@@ -282,9 +305,8 @@ impl WorkspaceSnapshot {
                 ctx,
                 ERR_UNRESOLVED_ENDPOINT,
                 format!(
-                    "edges[{}].{} unresolved file for locator '{}' in workspace {}",
-                    ctx.edge_index,
-                    ctx.role.field_name(),
+                    "{} unresolved file for locator '{}' in workspace {}",
+                    ctx.field,
                     ctx.raw,
                     self.root.display()
                 ),
@@ -358,9 +380,8 @@ impl WorkspaceSnapshot {
                 ctx,
                 ERR_UNRESOLVED_ENDPOINT,
                 format!(
-                    "edges[{}].{} line {} out of range for locator '{}' in workspace {}",
-                    ctx.edge_index,
-                    ctx.role.field_name(),
+                    "{} line {} out of range for locator '{}' in workspace {}",
+                    ctx.field,
                     line,
                     ctx.raw,
                     self.root.display()
@@ -380,10 +401,8 @@ impl WorkspaceSnapshot {
                 ctx,
                 ERR_FILE_NODE_NOT_ALLOWED,
                 format!(
-                    "edges[{}].{} locator '{}' targets lines before the first heading (file node)",
-                    ctx.edge_index,
-                    ctx.role.field_name(),
-                    ctx.raw
+                    "{} locator '{}' targets lines before the first heading (file node)",
+                    ctx.field, ctx.raw
                 ),
             ));
         };
@@ -402,9 +421,8 @@ impl WorkspaceSnapshot {
                 ctx,
                 ERR_UNRESOLVED_ENDPOINT,
                 format!(
-                    "edges[{}].{} unresolved locator '{}' in workspace {}",
-                    ctx.edge_index,
-                    ctx.role.field_name(),
+                    "{} unresolved locator '{}' in workspace {}",
+                    ctx.field,
                     ctx.raw,
                     self.root.display()
                 ),
@@ -417,9 +435,8 @@ impl WorkspaceSnapshot {
                 ctx,
                 ERR_AMBIGUOUS_ENDPOINT,
                 format!(
-                    "edges[{}].{} ambiguous locator '{}' matched {} headings in workspace {}",
-                    ctx.edge_index,
-                    ctx.role.field_name(),
+                    "{} ambiguous locator '{}' matched {} headings in workspace {}",
+                    ctx.field,
                     ctx.raw,
                     many.len(),
                     self.root.display()
@@ -443,9 +460,8 @@ impl WorkspaceSnapshot {
                 ctx,
                 ERR_DUPLICATE_ID,
                 format!(
-                    "edges[{}].{} resolved to heading with duplicate :ID: '{}' ({} occurrences) in workspace {}",
-                    ctx.edge_index,
-                    ctx.role.field_name(),
+                    "{} resolved to heading with duplicate :ID: '{}' ({} occurrences) in workspace {}",
+                    ctx.field,
                     id,
                     count,
                     self.root.display()
@@ -465,8 +481,8 @@ impl WorkspaceSnapshot {
         Box::new(BatchDiagnostic {
             code: code.to_string(),
             message,
-            edge_index: Some(ctx.edge_index),
-            endpoint_role: Some(ctx.role),
+            edge_index: ctx.edge_index,
+            endpoint_role: ctx.role,
             locator: Some(ctx.raw.to_string()),
             workspace: Some(self.root.display().to_string()),
             cycle_path: None,

@@ -3,31 +3,31 @@ Copyright (C) 2026 org-tools contributors
 SPDX-License-Identifier: GPL-3.0-or-later
 -->
 
-# Prometheus Metrics, Telemetry & Troubleshooting
+# OpenTelemetry Metrics, Telemetry & Troubleshooting
 
 ## Overview
 
 **What you will learn:**
 
-- Export Prometheus textfile metrics and structured release telemetry events.
-- Inspect mutation telemetry envelopes covering BLAKE3 cache synchronization.
-- Verify binary capabilities using `org --version --format json`.
-- Correlate trace IDs across pipelines and resolve operational alerts.
+- Why telemetry exists to measure performance during operation and testing while staying private by default.
+- How to enable collector-optional OTLP/HTTP metrics (`OTEL_EXPORTER_OTLP_ENDPOINT`) or keep export disabled (`OTEL_SDK_DISABLED=true`).
+- How to inspect release verification metrics, mutation telemetry envelopes, and BLAKE3 cache synchronization.
+- How to verify binary capabilities with `org --version --format json` and resolve operational alerts.
 
-Structured telemetry turns silent packaging or mutation failures into actionable alerts.
-Exporting Prometheus gauges and counters lets operators audit every release asset.
-Deterministic exit codes and runbook remedies reduce incident triage time to seconds.
-Write-through BLAKE3 cache synchronization ensures fast subsequent queries.
+Telemetry exists to measure performance during operation and testing.
+By default, `org-tools` publishes no telemetry to anyone: when `OTEL_EXPORTER_OTLP_ENDPOINT` is unset or `OTEL_SDK_DISABLED=true`, no files or network calls are made.
+Users control telemetry completely and may point `OTEL_EXPORTER_OTLP_ENDPOINT` at their own OpenTelemetry Protocol (`OTLP`) collector or leave export off.
+Exported metrics use bounded Semantic Conventions (`SemConv`) labels and never transmit heading text, file paths, or UUIDs.
 
 ## Prerequisites
 
 - A compiled `org` binary and `bash` with `jq` for parsing JSON payloads.
 - Access to release verification scripts and a populated `dist/` directory.
-- Optional: A Prometheus Node Exporter textfile collector directory.
+- Optional: A user-controlled OpenTelemetry collector listening on OTLP/HTTP (`/v1/metrics`).
 
 ## Steps
 
-1. Export Prometheus textfile metrics and structured JSONL telemetry events.
+1. Export release verification metrics and structured JSONL telemetry events.
 
 ```sh
 ORGFMT_RELEASE_METRICS_FILE="dist/telemetry/release-metrics.prom" \
@@ -61,26 +61,28 @@ jq 'select(.event == "release.verification.completed")' dist/telemetry/release-e
 org update add-id --file --format json note.org | jq '{cache_synced, records, telemetry}'
 ```
 
-The Language Server Protocol server flushes metrics to `<workspace>/.cache/telemetry/orgfmt_lsp.prom`.
-You can override the destination directory by setting `ORG_LSP_TELEMETRY_DIR`.
+`org lsp` and `org update dep batch` export OTLP/HTTP metrics to `/v1/metrics` only when `OTEL_EXPORTER_OTLP_ENDPOINT` or `OTEL_EXPORTER_OTLP_METRICS_ENDPOINT` is set.
+When `OTEL_EXPORTER_OTLP_ENDPOINT` is unset or `OTEL_SDK_DISABLED=true`, metric instruments are no-ops and zero network connections occur.
+Override the default `service.name` (`org`) with `OTEL_SERVICE_NAME`, and set `ORG_LSP_TELEMETRY_DIR` to relocate local `org lsp` JSONL trace events (`events.jsonl`).
 
-| Metric                                   | Type      | Labels             | Operational Target & Alert Threshold             |
-| ---------------------------------------- | --------- | ------------------ | ------------------------------------------------ |
-| `orgfmt_lsp_requests_total`              | `counter` | `method`, `status` | Alert if `status="error"` rate increases sharply |
-| `orgfmt_lsp_request_duration_seconds`    | `gauge`   | `method`           | Target latency under 50 milliseconds for editing |
-| `orgfmt_lsp_diagnostics_published_total` | `counter` | `severity`         | Tracks published diagnostics by severity level   |
+```sh
+# Point org lsp or org update dep batch at your own local OTLP collector
+OTEL_EXPORTER_OTLP_ENDPOINT="http://127.0.0.1:4318" org lsp --workspace .
+```
 
-Batch dependency updates (`org update dep batch`) flush bounded-label Prometheus metrics to `<workspace>/.cache/telemetry/orgfmt_dep_batch.prom`.
-Set `ORG_TELEMETRY_DIR` to override the output directory.
-Metric labels record only the bounded `outcome` (`applied`, `noop`, `planned`, `rejected`, `partial`) and never emit heading text, paths, or UUIDs.
+| Instrument                         | Type        | UCUM Unit      | Bounded Attributes                        | Operational Target & Alert Threshold                      |
+| ---------------------------------- | ----------- | -------------- | ----------------------------------------- | --------------------------------------------------------- |
+| `orgfmt.lsp.requests`              | `counter`   | `{request}`    | `rpc.method`, `orgfmt.lsp.request.status` | Alert if `orgfmt.lsp.request.status="error"` rises        |
+| `orgfmt.lsp.request.duration`      | `histogram` | `s`            | `rpc.method`                              | Target latency under 50 milliseconds for editing          |
+| `orgfmt.lsp.diagnostics.published` | `counter`   | `{diagnostic}` | `orgfmt.diagnostic.severity`              | Tracks published diagnostics (`error`, `warning`, `info`) |
+| `orgfmt.dep_batch.runs`            | `counter`   | `{run}`        | `orgfmt.dep_batch.outcome`                | Alert on spikes in `partial` or `rejected` outcomes       |
+| `orgfmt.dep_batch.duration`        | `histogram` | `s`            | `orgfmt.dep_batch.outcome`                | Wall-clock batch validation and commit latency            |
+| `orgfmt.dep_batch.edges`           | `counter`   | `{edge}`       | `orgfmt.dep_batch.outcome`                | Count of dependency edges processed in the invocation     |
+| `orgfmt.dep_batch.ids_minted`      | `counter`   | `{id}`         | `orgfmt.dep_batch.outcome`                | Count of missing heading `:ID:` values minted             |
+| `orgfmt.dep_batch.files_changed`   | `counter`   | `{file}`       | `orgfmt.dep_batch.outcome`                | Count of Org files atomically replaced or planned         |
 
-| Metric                               | Type      | Labels    | Operational Target & Alert Threshold                   |
-| ------------------------------------ | --------- | --------- | ------------------------------------------------------ |
-| `orgfmt_dep_batch_runs_total`        | `counter` | `outcome` | Alert on spikes in `outcome="partial"` or `"rejected"` |
-| `orgfmt_dep_batch_duration_seconds`  | `gauge`   | `outcome` | Wall-clock batch validation and commit latency         |
-| `orgfmt_dep_batch_edges_total`       | `gauge`   | `outcome` | Count of dependency edges processed in the invocation  |
-| `orgfmt_dep_batch_ids_minted_total`  | `gauge`   | `outcome` | Count of missing heading `:ID:` values minted          |
-| `orgfmt_dep_batch_files_changed_total` | `gauge` | `outcome` | Count of Org files atomically replaced or planned      |
+Unknown JSON-RPC methods collapse to `rpc.method="other"`.
+Batch attributes record only the bounded `orgfmt.dep_batch.outcome` (`applied`, `noop`, `planned`, `rejected`, `partial`).
 
 5. Inspect installed binary capability flags and compile-time features.
 

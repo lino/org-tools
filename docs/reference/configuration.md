@@ -167,21 +167,25 @@ Configures composable project landscapes in `.org-tools.toml` or `kb.toml` for `
 
 ## Environment Variables
 
-| Variable                | Default / Fallback                  | Effect                                                                                      |
-| ----------------------- | ----------------------------------- | ------------------------------------------------------------------------------------------- |
-| `ORG_TOOLS_CONFIG`      | Ancestor / XDG discovery            | Explicit path to global user `.org-tools.toml` configuration file.                          |
-| `ORG_TOOLS_WORKSPACE`   | Project root or `cwd`               | Default workspace root for `id:` resolution, `org cache`, `org roam`, `org mcp`, `org lsp`. |
-| `ORG_ROAM_DIRECTORIES`  | `[roam.directories]`                | Comma- or colon-separated vault overrides (`work=/path/a,private=/path/b`).                 |
-| `ORG_TOOLS_CACHE_PATH`  | `<root>/.cache/org-cache.db`        | Explicit file path override for the SQLite WAL + FTS5 workspace cache.                      |
-| `ORG_ID_NAMESPACE`      | `6ba7b811-9dad-11d1-80b4-00c04fd430c8` | Root RFC 9562 UUID namespace for `org update add-id --deterministic` (`UUIDv5`).         |
-| `ORG_ID_PREFIX`         | `urn:org`                           | URN prefix prepended to `:ID_SEED:` strings during deterministic ID minting.                |
-| `ORG_TAG_COLUMN`        | `77`                                | Right-margin display column used by `F007` (`tag-alignment`) and tag mutators.              |
-| `ORG_TOOLS_NOW`         | System local clock                  | Fixed timestamp (`YYYY-MM-DDTHH:MM` or `YYYY-MM-DD HH:MM`) for reproducible captures/clocks.|
-| `ORG_LSP_TELEMETRY_DIR` | *disabled*                          | Directory where `org lsp` writes `orgfmt_lsp.prom` and `events.jsonl` telemetry.            |
-| `VISUAL` / `EDITOR`     | `vi`                                | Fallback interactive editor command when `[roam] editor` is unset (`VISUAL` checked first). |
-| `NO_COLOR` / `TERM`     | *unset* / terminal                  | Disables ANSI color escapes when `NO_COLOR` is non-empty or `TERM=dumb`.                    |
-| `XDG_CONFIG_HOME`       | `~/.config`                         | Base directory searched for `org-tools/config.toml`.                                        |
-| `HOME` / `USERPROFILE`  | OS user profile                     | Home directory used to expand `~/` and `$HOME/` (`USERPROFILE` fallback on Windows).        |
+| Variable                              | Default / Fallback                      | Effect                                                                                       |
+| ------------------------------------- | --------------------------------------- | -------------------------------------------------------------------------------------------- |
+| `ORG_TOOLS_CONFIG`                    | Ancestor / XDG discovery                | Explicit path to global user `.org-tools.toml` configuration file.                           |
+| `ORG_TOOLS_WORKSPACE`                 | Project root or `cwd`                   | Default workspace root for `id:` resolution, `org cache`, `org roam`, `org mcp`, `org lsp`.  |
+| `ORG_ROAM_DIRECTORIES`                | `[roam.directories]`                    | Comma- or colon-separated vault overrides (`work=/path/a,private=/path/b`).                  |
+| `ORG_TOOLS_CACHE_PATH`                | `<root>/.cache/org-cache.db`            | Explicit file path override for the SQLite WAL + FTS5 workspace cache.                       |
+| `ORG_ID_NAMESPACE`                    | `6ba7b811-9dad-11d1-80b4-00c04fd430c8`  | Root RFC 9562 UUID namespace for `org update add-id --deterministic` (`UUIDv5`).             |
+| `ORG_ID_PREFIX`                       | `urn:org`                               | URN prefix prepended to `:ID_SEED:` strings during deterministic ID minting.                 |
+| `ORG_TAG_COLUMN`                      | `77`                                    | Right-margin display column used by `F007` (`tag-alignment`) and tag mutators.               |
+| `ORG_TOOLS_NOW`                       | System local clock                      | Fixed timestamp (`YYYY-MM-DDTHH:MM` or `YYYY-MM-DD HH:MM`) for reproducible captures/clocks. |
+| `OTEL_EXPORTER_OTLP_ENDPOINT`         | *disabled*                              | Base OTLP/HTTP collector endpoint (`http://127.0.0.1:4318`); unset disables export.          |
+| `OTEL_EXPORTER_OTLP_METRICS_ENDPOINT` | *disabled*                              | Signal-specific OTLP/HTTP `/v1/metrics` endpoint overriding `OTEL_EXPORTER_OTLP_ENDPOINT`.   |
+| `OTEL_SDK_DISABLED`                   | `false`                                 | When `true` (case-insensitive), disables OTLP metrics export with zero network calls.        |
+| `OTEL_SERVICE_NAME`                   | `org`                                   | Overrides the OpenTelemetry `service.name` resource attribute on exported metrics.           |
+| `ORG_LSP_TELEMETRY_DIR`               | `<workspace>/.cache/telemetry`          | Directory where `org lsp` appends local `events.jsonl` request trace events.                 |
+| `VISUAL` / `EDITOR`                   | `vi`                                    | Fallback interactive editor command when `[roam] editor` is unset (`VISUAL` checked first).  |
+| `NO_COLOR` / `TERM`                   | *unset* / terminal                      | Disables ANSI color escapes when `NO_COLOR` is non-empty or `TERM=dumb`.                     |
+| `XDG_CONFIG_HOME`                     | `~/.config`                             | Base directory searched for `org-tools/config.toml`.                                         |
+| `HOME` / `USERPROFILE`                | OS user profile                         | Home directory used to expand `~/` and `$HOME/` (`USERPROFILE` fallback on Windows).         |
 
 ## Complete `.org-tools.toml` Example
 

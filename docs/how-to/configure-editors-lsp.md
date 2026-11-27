@@ -94,7 +94,9 @@ Run `org lsp` with explicit directory flags to control cache scope:
 org lsp --workspace /path/to/workspace --roam-dir /path/to/roam
 ```
 
-Set `ORG_LSP_TELEMETRY_DIR` to record Prometheus metrics (`orgfmt_lsp.prom`) and JSONL events (`events.jsonl`).
+Set `OTEL_EXPORTER_OTLP_ENDPOINT` (or `OTEL_EXPORTER_OTLP_METRICS_ENDPOINT`) to push bounded-label OTLP/HTTP metrics (`orgfmt.lsp.requests`, `orgfmt.lsp.request.duration`, `orgfmt.lsp.diagnostics.published`) to your collector.
+Telemetry measures operational and test performance and stays disabled by default when `OTEL_EXPORTER_OTLP_ENDPOINT` is unset or `OTEL_SDK_DISABLED=true`.
+Set `ORG_LSP_TELEMETRY_DIR` to override `<workspace>/.cache/telemetry` for local JSONL request events (`events.jsonl`).
 Pass `--no-cache` to bypass `.cache/org-cache.db` when working on immutable mounts.
 
 ??? info "Deep Dive: Supported LSP Capabilities"
@@ -118,4 +120,4 @@ Pass `--no-cache` to bypass `.cache/org-cache.db` when working on immutable moun
 | Editor reports `org: command not found` | `org` executable not in editor `PATH`    | Add `~/.cargo/bin` or `/opt/homebrew/bin` to your environment path |
 | Completion shows zero `[[id:` targets   | Cache is empty or pointing to wrong root | Run `org cache rebuild --workspace .` to index the workspace       |
 | Read-only database error on cache file  | Directory lacks write permissions        | Pass `--no-cache` or grant write access to `.cache/org-cache.db`   |
-| Diagnostics lag behind buffer edits     | High disk latency or huge files          | Check `orgfmt_lsp_request_duration_seconds` in telemetry output    |
+| Diagnostics lag behind buffer edits     | High disk latency or huge files          | Inspect `orgfmt.lsp.request.duration` via OTLP or `events.jsonl`   |

@@ -1,6 +1,6 @@
 // Copyright (C) 2026 org-tools contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
-// fritz: allow-file-length=545 reason="Comprehensive Zensical documentation craft, drawer indentation, and LSP/completion contract tests"
+// fritz: allow-file-length=580 reason="Comprehensive Zensical documentation craft, drawer indentation, and LSP/completion contract tests"
 
 //! Automated documentation craft, Zensical navigation, `arc42`, and readability verification suite (`ORGFMT-WP-30`).
 
@@ -422,11 +422,24 @@ fn lsp_cookbook_metrics_runbook_and_glossary_meet_contract() {
     let metrics = read_repo_file("docs/how-to/monitor-metrics-and-troubleshoot.md");
     #[rustfmt::skip]
     let metric_tokens = [
-        "orgfmt_lsp_requests_total", "orgfmt_lsp_request_duration_seconds",
-        "orgfmt_lsp_diagnostics_published_total", "ORG_LSP_TELEMETRY_DIR",
+        "orgfmt.lsp.requests", "orgfmt.lsp.request.duration",
+        "orgfmt.lsp.diagnostics.published", "orgfmt.dep_batch.runs",
+        "orgfmt.dep_batch.duration", "orgfmt.dep_batch.edges",
+        "orgfmt.dep_batch.ids_minted", "orgfmt.dep_batch.files_changed",
+        "OTEL_EXPORTER_OTLP_ENDPOINT", "OTEL_SDK_DISABLED",
     ];
     for token in metric_tokens {
         assert!(metrics.contains(token), "metrics guide missing `{token}`");
+    }
+    for legacy in [
+        "orgfmt_lsp.prom",
+        "orgfmt_dep_batch.prom",
+        "ORG_TELEMETRY_DIR",
+    ] {
+        assert!(
+            !metrics.contains(legacy),
+            "metrics guide must not mention legacy `{legacy}`"
+        );
     }
     let glossary = read_repo_file("docs/reference/glossary.md");
     for term in [

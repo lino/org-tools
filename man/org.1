@@ -112,11 +112,20 @@ Preferred full-screen editor invoked by interactive note capture workflows when 
 .B EDITOR
 Fallback text editor invoked when `VISUAL` is unset during interactive capture workflows.
 .TP
-.B ORG_LSP_TELEMETRY_DIR
-Directory overriding `<workspace>/.cache/telemetry` for Prometheus metrics (`orgfmt_lsp.prom`) and structured events (`events.jsonl`).
+.B OTEL_EXPORTER_OTLP_ENDPOINT
+Base OpenTelemetry Protocol (OTLP/HTTP) collector endpoint (for example, `http://127.0.0.1:4318`) receiving bounded-label performance metrics from `org lsp` and `org update dep batch`. Unset or empty by default, ensuring zero telemetry is published unless configured by the user.
 .TP
-.B ORG_TELEMETRY_DIR
-Directory overriding `<workspace>/.cache/telemetry` for batch dependency Prometheus metrics (`orgfmt_dep_batch.prom`).
+.B OTEL_EXPORTER_OTLP_METRICS_ENDPOINT
+Signal-specific OTLP/HTTP `/v1/metrics` collector endpoint overriding `OTEL_EXPORTER_OTLP_ENDPOINT`.
+.TP
+.B OTEL_SDK_DISABLED
+Disable the OpenTelemetry SDK and all OTLP network export when set to `true` (case-insensitive), even if an endpoint variable is set.
+.TP
+.B OTEL_SERVICE_NAME
+Override the OpenTelemetry `service.name` resource attribute attached to exported metrics (default `org`).
+.TP
+.B ORG_LSP_TELEMETRY_DIR
+Directory overriding `<workspace>/.cache/telemetry` for local `org lsp` structured JSONL request events (`events.jsonl`).
 .SH FILES
 .TP
 .I .org-tools.toml

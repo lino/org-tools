@@ -35,7 +35,10 @@ const REQUIRED_ENV_VARS: &[&str] = &[
     "ORG_TOOLS_CONFIG",
     "VISUAL",
     "EDITOR",
-    "ORG_LSP_TELEMETRY_DIR",
+    "OTEL_EXPORTER_OTLP_ENDPOINT",
+    "OTEL_EXPORTER_OTLP_METRICS_ENDPOINT",
+    "OTEL_SDK_DISABLED",
+    "OTEL_SERVICE_NAME",
 ];
 
 /// Required top-level `.SH` section headings in `man/org-tools.toml.5`.
@@ -158,11 +161,21 @@ fn slice1_man_org_1_contains_required_roff_sections_exit_codes_and_env_vars() {
     for token in [
         "lsp",
         "--roam-dir",
-        "ORG_LSP_TELEMETRY_DIR",
+        "OTEL_EXPORTER_OTLP_ENDPOINT",
         "eval \"$(org --completions zsh)\"",
         "org --completions fish | source",
     ] {
         assert!(org1.contains(token), "man/org.1 missing `{token}`");
+    }
+    for legacy in [
+        "orgfmt_lsp.prom",
+        "orgfmt_dep_batch.prom",
+        "ORG_TELEMETRY_DIR",
+    ] {
+        assert!(
+            !org1.contains(legacy),
+            "man/org.1 must not mention legacy `{legacy}`"
+        );
     }
     for code in ["0", "1", "2", "3"] {
         assert!(org1.contains(code), "man/org.1 missing exit code `{code}`");

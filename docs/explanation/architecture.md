@@ -88,12 +88,12 @@ flowchart LR
 
 ### 3.2 Technical Context
 
-`org-tools` operates strictly on local files and standard input/output streams.
-It performs zero outbound network requests and requires no external database daemon.
+`org-tools` operates strictly on local files and standard input/output streams by default.
+It requires no database daemon and makes zero network requests unless a user sets `OTEL_EXPORTER_OTLP_ENDPOINT` for OTLP metrics.
 
-- **Inputs**: Local `.org` files, `.org-tools.toml` configuration, environment variables (`ORG_ID_NAMESPACE`, `ORG_TAG_COLUMN`, `NO_COLOR`), and `stdin`.
+- **Inputs**: Local `.org` files, `.org-tools.toml` configuration, environment variables (`ORG_ID_NAMESPACE`, `ORG_TAG_COLUMN`, `OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_SDK_DISABLED`, `NO_COLOR`), and `stdin`.
 - **State Cache**: Incremental SQLite Write-Ahead Logging (WAL) and Full-Text Search Version 5 (SQLite FTS5) cache in `.cache/org-cache.db`.
-- **Outputs**: Human diagnostics, `MutationResult` JSON envelopes, `OrgLocator` lines, iCalendar/JSCalendar feeds, and Prometheus metrics.
+- **Outputs**: Human diagnostics, `MutationResult` JSON envelopes, `OrgLocator` lines, iCalendar/JSCalendar feeds, and collector-optional OTLP/HTTP metrics.
 
 ## 4. Solution Strategy
 
@@ -184,6 +184,7 @@ flowchart TD
 | Module                        | Responsibility                                                                                   |
 | ----------------------------- | ------------------------------------------------------------------------------------------------ |
 | `main.rs`                     | Parses top-level `clap` flags, defines exit codes (`0..3`), and dispatches subcommands.          |
+| `telemetry.rs`                | Bootstraps collector-optional OpenTelemetry OTLP/HTTP metrics (inert when unconfigured).         |
 | `commands/mod.rs`             | Provides shared `MutationResult` envelopes, execution `telemetry`, and file I/O helpers.         |
 | `commands/fmt.rs`             | Implements `org fmt check` and `org fmt format` for files and piped `stdin`.                     |
 | `commands/query.rs`           | Dispatches `org query search`, `columns`, and `deps` subcommands.                                |
@@ -375,14 +376,14 @@ See the [Architecture Decisions](architecture-decisions.md) catalog for full con
 
 ## 10. Quality Requirements
 
-| Quality Category | Concrete Target & Verification Scenario                                                                     |
-| ---------------- | ----------------------------------------------------------------------------------------------------------- |
-| Correctness      | `mise run test` validates all 9 format rules, 38 lint rules, queries, and mutations against fixtures.       |
-| Safety           | Property and fuzz tests verify that `org fmt format` never mutates lines inside protected regions.          |
-| Performance      | Warm `WorkspaceCache` queries complete in under 50 ms across multi-hundred-file vaults.                     |
-| Modularity       | Every function stays `<= 50` lines with McCabe complexity `<= 10`; CLI modules stay `<= 450` lines.         |
-| Schema Contracts | Every `--format json` output validates against its embedded Draft 2020-12 schema (`org schema`).            |
-| Observability    | Mutation envelopes emit `telemetry` metrics (`duration_us`, `files_scanned`, `cache_hits`, `cache_misses`). |
+| Quality Category | Concrete Target & Verification Scenario                                                                                                    |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| Correctness      | `mise run test` validates all 9 format rules, 38 lint rules, queries, and mutations against fixtures.                                      |
+| Safety           | Property and fuzz tests verify that `org fmt format` never mutates lines inside protected regions.                                         |
+| Performance      | Warm `WorkspaceCache` queries complete in under 50 ms across multi-hundred-file vaults.                                                    |
+| Modularity       | Every function stays `<= 50` lines with McCabe complexity `<= 10`; CLI modules stay `<= 450` lines.                                        |
+| Schema Contracts | Every `--format json` output validates against its embedded Draft 2020-12 schema (`org schema`).                                           |
+| Observability    | Mutation envelopes emit `telemetry` metrics (`duration_us`, `files_scanned`, `cache_hits`, `cache_misses`) and optional OTLP/HTTP metrics. |
 
 ## 11. Risks and Technical Debt
 

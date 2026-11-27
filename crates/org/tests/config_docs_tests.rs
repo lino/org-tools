@@ -134,7 +134,10 @@ fn configuration_reference_covers_all_toml_tables_templates_and_env_vars() {
         "ORG_ID_PREFIX",
         "ORG_TAG_COLUMN",
         "ORG_TOOLS_NOW",
-        "ORG_LSP_TELEMETRY_DIR",
+        "OTEL_EXPORTER_OTLP_ENDPOINT",
+        "OTEL_EXPORTER_OTLP_METRICS_ENDPOINT",
+        "OTEL_SDK_DISABLED",
+        "OTEL_SERVICE_NAME",
         "VISUAL",
         "EDITOR",
         "NO_COLOR",
@@ -143,6 +146,16 @@ fn configuration_reference_covers_all_toml_tables_templates_and_env_vars() {
         assert!(
             reference.contains(env_var),
             "configuration-reference.md missing environment variable `{env_var}`"
+        );
+    }
+    for legacy in [
+        "orgfmt_lsp.prom",
+        "orgfmt_dep_batch.prom",
+        "ORG_TELEMETRY_DIR",
+    ] {
+        assert!(
+            !reference.contains(legacy),
+            "configuration-reference.md must not mention legacy `{legacy}`"
         );
     }
 }

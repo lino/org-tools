@@ -12,6 +12,13 @@ Historical releases (`0.1.0` through `0.3.0`) summarize major capabilities at a 
 
 ### Added
 
+- **`org query why-blocked`**: Explain why one entry is blocked with `org query why-blocked <locator> --workspace <vault> [--format human|json|locator]`.
+  - Walks the `:BLOCKER:` chain across every `.org` file in the workspace and returns ordered prerequisite paths (direct blocker first) plus the first actionable leaves; completed prerequisites are omitted.
+  - Reports missing IDs, ambiguous IDs, dependency cycles, and unsupported expressions as distinct diagnostics (`missing-id`, `ambiguous-id`, `cycle`, `unsupported-expression`) carrying the locator, file, and line of the entry that holds the offending `:BLOCKER:`.
+  - Leaves trigger evaluation and TODO transitions unchanged.
+- **`org_query_why_blocked` MCP tool**: The MCP server now exposes 17 tools; the new read-only tool returns the same structured result as the CLI (plus `telemetry`) and is confined to the session workspace.
+- **`org query blocked --workspace`**: Resolves dependencies across the whole workspace with the same evaluation as `why-blocked`; positional paths only filter which blocked entries are displayed, so a blocker outside the display scope still resolves.
+- **JSON Schema**: Published `why-blocked` (`schemas/org-why-blocked-output.schema.json`) via `org schema`; shell completions, manpage, and usage docs cover the new subcommand.
 - **`org update dep batch`**: Batch-wire multiple symmetric `org-edna` `:BLOCKER:` and `:TRIGGER:` dependencies in one workspace invocation (`--workspace`, `--input <file|->`, `--dry-run`, `--format human|json`, `--no-cache`).
   - Loads the workspace snapshot once, resolves all heading locator forms (`id:`, `::#custom-id`, `::*/outline`, `::line`) against the original snapshot, and enforces workspace boundaries.
   - Mints missing heading RFC 9562 UUIDv4 `:ID:` properties in memory and reuses them across edges.

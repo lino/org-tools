@@ -70,12 +70,12 @@ For offline terminal reference, run `man 1 org` and `man 5 org-tools.toml`.
 | `--no-cache`                       | Bypass `.cache/org-cache.db` and parse `.org` files directly from disk.                                                                                                      |
 | `--completions <SHELL>`            | Generate dynamic shell completions (`bash`, `zsh`, `fish`) wired to `org complete`.                                                                                          |
 
-??? info "Deep Dive: The 16 Built-In MCP Tools"
+??? info "Deep Dive: The 17 Built-In MCP Tools"
 
-    The `org mcp` server exposes 16 tools covering the complete Org lifecycle.
-    Read tools include `org_roam_node`, `org_roam_backlinks`, `org_roam_search`, `org_query_next`, `org_query_blocked`, `org_query_agenda`, `org_show`, and `org_fleeting_list`.
+    The `org mcp` server exposes 17 tools covering the complete Org lifecycle.
+    Read tools include `org_roam_node`, `org_roam_backlinks`, `org_roam_search`, `org_query_next`, `org_query_blocked`, `org_query_why_blocked`, `org_query_agenda`, `org_show`, and `org_fleeting_list`.
     Write tools include `org_roam_capture`, `org_fleeting_transform`, `org_update_state`, `org_update_planning`, `org_clock_in`, `org_clock_out`, `org_refile`, and `org_fmt_file`.
-    All 16 tools respect workspace boundaries and return telemetry metadata without corrupting drawer structures.
+    All 17 tools respect workspace boundaries and return telemetry metadata without corrupting drawer structures.
 
 ## Exit Codes (`0..3`)
 

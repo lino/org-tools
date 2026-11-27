@@ -34,7 +34,7 @@ If you are brand new to `org-tools`, start with the [Tutorials](../tutorials/ind
 | ----------------------------------------------------------- | ------------------------------------------------------------------------------------- |
 | [Manage Tasks with GTD](manage-tasks-with-gtd.md)           | Run multi-vault inbox captures, project nodes, `org next`, and weekly reviews.        |
 | [Build a Zettelkasten](build-a-zettelkasten.md)             | Capture Luhmann fleeting thoughts, promote to permanent notes, and inspect backlinks. |
-| [Connect AI Assistants (MCP)](connect-ai-assistants-mcp.md) | Connect Antigravity, Claude, Cursor, or Zed to the confined 16-tool MCP server.       |
+| [Connect AI Assistants (MCP)](connect-ai-assistants-mcp.md) | Connect Antigravity, Claude, Cursor, or Zed to the confined 17-tool MCP server.       |
 | [Configure Editors (LSP)](configure-editors-lsp.md)         | Wire Neovim, Helix, VS Code, Zed, or Emacs `eglot` to `org lsp`.                      |
 | [Automate Checks in CI](automate-in-ci.md)                  | Gate pull requests with GitHub Actions, pre-commit hooks, and Zensical exports.       |
 

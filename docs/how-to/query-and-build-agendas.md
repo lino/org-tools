@@ -39,6 +39,11 @@ You can inspect daily agendas, `org-habit` consistency streaks, and property rol
    org query blocked ~/org/
    org query stuck ~/org/
    ```
+   Explain why a single task is blocked, resolving prerequisites across the whole vault (completed prerequisites are omitted and the first actionable leaves are listed):
+   ```sh
+   org query why-blocked id:5d0e1c1a --workspace ~/org/
+   org query blocked ~/org/projects/ --workspace ~/org/
+   ```
 1. Project a multi-day agenda timeline with `org query agenda`, including overdue items, deadline warnings, repeaters, and `org-habit` graphs.
    ```sh
    org query agenda --from 2026-04-06 --days 7 --warning-days 14 ~/org/

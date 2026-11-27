@@ -35,7 +35,7 @@ This documentation follows the [Diátaxis](https://diataxis.fr/) framework, sepa
 - **GTD Action Navigation (`org next`, `org roam gtd`)**: Pick immediate next actions across multi-vault directories and capture unclarified inbox items.
 - **Zettelkasten and Fleeting Notes (`org fleeting`, `org roam`, `org show`)**: Process Luhmann fleeting queues, capture concept notes, and inspect backlinks.
 - **Safe Mutations (`org update`, `org refile`, `org clock`, `org archive`)**: Transition TODO states, mint deterministic UUIDv5 IDs, and track effort clocks.
-- **Built-In MCP & LSP Servers (`org mcp`, `org lsp`)**: Expose 16 confined MCP tools and a Language Server Protocol server over `stdio`.
+- **Built-In MCP & LSP Servers (`org mcp`, `org lsp`)**: Expose 17 confined MCP tools and a Language Server Protocol server over `stdio`.
 
 ??? info "How It Works"
 

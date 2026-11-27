@@ -1,5 +1,6 @@
 // Copyright (C) 2026 org-tools contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
+// fritz: allow-file-length=500 reason="Cohesive CLI, schema, and docs contract suite for one feature with an inline schema validator"
 
 //! Behavioural CLI tests for `ORGFMT-WP-47`: `org query why-blocked`, workspace-aware
 //! `org query blocked`, the published `why-blocked` JSON schema, and shell completion.
@@ -435,6 +436,53 @@ fn completions_include_why_blocked_and_schema_name() {
             script.contains("why-blocked"),
             "{shell} completions miss why-blocked"
         );
+    }
+}
+
+// endregion
+
+// region Documentation Contract
+
+/// Reads a repository file relative to the workspace root.
+fn read_repo(rel: &str) -> String {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    fs::read_to_string(root.join(rel)).unwrap_or_else(|e| panic!("read {rel}: {e}"))
+}
+
+/// Verifies user, technical, reference, manpage, and changelog docs cover the new surface.
+#[test]
+fn docs_cover_why_blocked_cli_mcp_and_schema() {
+    for (file, needles) in [
+        (
+            "docs/user/usage.org",
+            &[
+                "org query why-blocked",
+                "org_query_why_blocked",
+                "why-blocked",
+            ][..],
+        ),
+        (
+            "docs/technical/architecture.org",
+            &["why_blocked.rs", "explain.rs"][..],
+        ),
+        (
+            "docs/reference/changelog.md",
+            &[
+                "org query why-blocked",
+                "org_query_why_blocked",
+                "--workspace",
+            ][..],
+        ),
+        (
+            "docs/reference/json-schemas.md",
+            &["org-why-blocked-output.schema.json"][..],
+        ),
+        ("man/org.1", &["why\\-blocked", "org_query_why_blocked"][..]),
+    ] {
+        let text = read_repo(file);
+        for needle in needles {
+            assert!(text.contains(needle), "{file} must mention `{needle}`");
+        }
     }
 }
 

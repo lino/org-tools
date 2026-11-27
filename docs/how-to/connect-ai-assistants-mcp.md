@@ -15,7 +15,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
 - How to configure multi-vault confinement and inspect schemas with `org schema fleeting`.
 
 Giving an AI assistant raw text editing access to `.org` files frequently corrupts drawers and broken timestamps.
-The built-in `org mcp` server exposes 16 high-level semantic tools over standard input and output (`stdio`).
+The built-in `org mcp` server exposes 17 high-level semantic tools over standard input and output (`stdio`).
 These tools enforce strict formatting and confine operations to your workspace boundary.
 Your notes stay clean while your AI assistant gains full context across your vaults.
 
@@ -117,7 +117,7 @@ docker run -i --rm --network none --cap-drop=ALL \
 
 ??? info "Deep Dive: Exposed MCP Tool Catalog and Vault Confinement"
 
-    The built-in MCP server exposes 16 tools covering the complete Org lifecycle.
+    The built-in MCP server exposes 17 tools covering the complete Org lifecycle.
     Each tool operates within configured `--workspace` paths and validates file extensions.
     Pass `roam_dir` arguments to confine operations to a designated vault.
     Tools return structured envelopes with execution telemetry and zero drawer formatting drift.
@@ -132,6 +132,7 @@ docker run -i --rm --network none --cap-drop=ALL \
     | `org_fleeting_transform` | Write | Reform a fleeting note into a concept note or task.    |
     | `org_query_next`         | Read  | List actionable next actions filtered by context.      |
     | `org_query_blocked`      | Read  | List tasks blocked by unresolved dependencies.         |
+    | `org_query_why_blocked`  | Read  | Explain a blocked task with prerequisite paths.        |
     | `org_query_agenda`       | Read  | Project a multi-day agenda timeline with habit graphs. |
     | `org_show`               | Read  | Extract a bounded subtree or file node by locator.     |
     | `org_update_state`       | Write | Transition a TODO state and trigger cascades.          |

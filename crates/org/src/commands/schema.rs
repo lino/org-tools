@@ -309,7 +309,7 @@ const SCHEMA_REGISTRY: &[SchemaEntry] = &[
         aliases: &["dep-batch-input", "dep_batch_input", "org-dep-batch-input"],
         id: "https://org-tools.dev/schemas/org-dep-batch-input.schema.json",
         path: "schemas/org-dep-batch-input.schema.json",
-        description: "Schema for the JSON input of 'org update dep batch --input <file|->'.",
+        description: "Schema for the JSON input of 'org update dep batch --input <file|->' (new tasks with aliases plus dependency edges).",
         body: include_str!("../../schemas/org-dep-batch-input.schema.json"),
     },
     SchemaEntry {
@@ -317,7 +317,7 @@ const SCHEMA_REGISTRY: &[SchemaEntry] = &[
         aliases: &["dep-batch-output", "dep_batch_output", "org-dep-batch-output"],
         id: "https://org-tools.dev/schemas/org-dep-batch-output.schema.json",
         path: "schemas/org-dep-batch-output.schema.json",
-        description: "Schema for the JSON output of 'org update dep batch --format json'.",
+        description: "Schema for the JSON output of 'org update dep batch --format json' (including the alias-to-ID mapping).",
         body: include_str!("../../schemas/org-dep-batch-output.schema.json"),
     },
     SchemaEntry {

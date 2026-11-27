@@ -53,6 +53,34 @@
       "items": { "type": "string" },
       "description": "Workspace-relative paths remaining unwritten after a mid-write failure or abort."
     },
+    "request_id": {
+      "type": "string",
+      "description": "Request identity persisted on created tasks; present only when the request declared tasks."
+    },
+    "tasks": {
+      "type": "array",
+      "description": "Alias-to-heading results in task input order; omitted for edge-only or rejected requests.",
+      "items": {
+        "type": "object",
+        "required": ["task_index", "alias", "id", "locator", "file", "line", "status", "provisional"],
+        "additionalProperties": false,
+        "properties": {
+          "task_index": { "type": "integer", "minimum": 0 },
+          "alias": { "type": "string" },
+          "id": { "type": "string", "description": "The :ID: of the created or reused heading." },
+          "locator": { "type": "string", "description": "Actionable heading locator relative to the workspace root." },
+          "file": { "type": "string" },
+          "line": { "type": "integer", "minimum": 1 },
+          "status": { "type": "string", "enum": ["created", "reused"] },
+          "provisional": { "type": "boolean", "description": "True for a --dry-run preview ID that is never persisted." }
+        }
+      }
+    },
+    "aliases": {
+      "type": "object",
+      "description": "Request-local alias -> :ID: mapping of created or reused tasks.",
+      "additionalProperties": { "type": "string" }
+    },
     "id_allocations": {
       "type": "array",
       "description": "Heading :ID: values minted in memory for ID-less endpoints.",

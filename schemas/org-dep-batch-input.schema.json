@@ -2,15 +2,66 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://org-tools.dev/schemas/org-dep-batch-input.schema.json",
   "title": "org update dep batch JSON input",
-  "description": "Request payload for 'org update dep batch --input <file|->' declaring symmetric org-edna dependency edges.",
+  "description": "Request payload for 'org update dep batch --input <file|->' creating tasks under existing destinations and declaring symmetric org-edna dependency edges between them and existing headings.",
   "type": "object",
-  "required": ["edges"],
   "additionalProperties": false,
+  "anyOf": [
+    { "required": ["edges"], "properties": { "edges": { "minItems": 1 } } },
+    { "required": ["tasks"], "properties": { "tasks": { "minItems": 1 } } }
+  ],
   "properties": {
+    "request_id": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^\\S+$",
+      "description": "Optional stable request identity persisted on created tasks so an exact retry reuses them. Derived from the request content when omitted."
+    },
+    "tasks": {
+      "type": "array",
+      "description": "Task headings to create as the last child of an existing destination heading, each addressable from edges as 'alias:<name>'.",
+      "items": {
+        "type": "object",
+        "required": ["alias", "destination", "title"],
+        "additionalProperties": false,
+        "properties": {
+          "alias": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9._-]+$",
+            "description": "Request-local alias, unique within the request, referenced by edge endpoints as 'alias:<name>'."
+          },
+          "destination": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Heading locator of the existing parent entry the task is created under."
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Single-line heading title of the new task."
+          },
+          "keyword": {
+            "type": "string",
+            "minLength": 1,
+            "default": "TODO",
+            "description": "TODO keyword of the new task (defaults to TODO)."
+          },
+          "tags": {
+            "type": "array",
+            "items": { "type": "string", "pattern": "^[^\\s:]+$" },
+            "description": "Tags attached to the new heading."
+          },
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^\\S+$",
+            "description": "Optional caller-provided stable :ID: so a retry reuses the heading instead of creating a duplicate."
+          }
+        }
+      }
+    },
     "edges": {
       "type": "array",
-      "minItems": 1,
-      "description": "Nonempty ordered list of dependency edges to validate and wire.",
+      "description": "Ordered list of dependency edges to validate and wire. Required unless 'tasks' is nonempty.",
       "items": {
         "type": "object",
         "required": ["blocker", "blocked"],
@@ -19,12 +70,12 @@
           "blocker": {
             "type": "string",
             "minLength": 1,
-            "description": "Heading locator for the upstream prerequisite entry."
+            "description": "Heading locator, or 'alias:<name>' for a task declared in this request, for the upstream prerequisite entry."
           },
           "blocked": {
             "type": "string",
             "minLength": 1,
-            "description": "Heading locator for the downstream dependent entry."
+            "description": "Heading locator, or 'alias:<name>' for a task declared in this request, for the downstream dependent entry."
           },
           "trigger_state": {
             "type": "string",

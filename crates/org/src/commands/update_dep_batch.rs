@@ -1,30 +1,32 @@
 // Copyright (C) 2026 org-tools contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! `org update dep batch` subcommand handler, strict JSON request parser,
+//! `org update dep batch` subcommand handler, task-creating request planning,
 //! write-through cache refresh, and bounded-label OTLP metrics telemetry.
 
-use std::fs;
-use std::io::Read as _;
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::time::Instant;
 
 use clap::{Args, ValueHint};
-use serde::{Deserialize, Serialize};
+use serde::Serialize;
 
 use org_tools_core::cache::WorkspaceCache;
 use org_tools_core::edna::batch::{
-    commit_dep_batch, plan_dep_batch, BatchDiagnostic, BatchEdgeInput, BatchEdgeResult,
-    BatchIdAllocation, BatchStatus, DEFAULT_BATCH_TRIGGER_STATE,
+    commit_dep_batch, plan_batch_request, BatchDiagnostic, BatchEdgeResult, BatchIdAllocation,
+    BatchStatus, BatchTaskResult,
 };
 use org_tools_core::files::canonicalize_clean;
 
 use self::metrics::{export_batch_metrics, BatchMetrics};
+use self::request::read_batch_request;
 use crate::commands::MutationOutputFormat;
 use crate::{EXIT_ERROR, EXIT_OK};
 
 #[path = "update_dep_batch/metrics.rs"]
 mod metrics;
+#[path = "update_dep_batch/request.rs"]
+mod request;
 
 // region Constants & CLI Types
 
@@ -49,32 +51,6 @@ pub(crate) struct DepBatchArgs {
     /// Output format (`human` or `json`).
     #[arg(long, value_enum, default_value = "human")]
     pub(crate) format: MutationOutputFormat,
-}
-
-/// Strict JSON request root payload for `org update dep batch`.
-#[derive(Debug, Deserialize)]
-#[serde(deny_unknown_fields)]
-struct BatchRequestJson {
-    /// Nonempty list of dependency edges to validate and wire.
-    edges: Vec<BatchEdgeJson>,
-}
-
-/// Strict JSON edge object within [`BatchRequestJson::edges`].
-#[derive(Debug, Deserialize)]
-#[serde(deny_unknown_fields)]
-struct BatchEdgeJson {
-    /// Heading locator for the upstream prerequisite.
-    blocker: String,
-    /// Heading locator for the downstream dependent.
-    blocked: String,
-    /// Optional downstream TODO state triggered on completion (defaults to `"NEXT"`).
-    #[serde(default = "default_trigger_state")]
-    trigger_state: String,
-}
-
-/// Returns the default trigger state (`"NEXT"`) for deserialized batch edges.
-fn default_trigger_state() -> String {
-    DEFAULT_BATCH_TRIGGER_STATE.to_string()
 }
 
 /// Cache synchronization outcome reported separately from Org file mutations.
@@ -121,6 +97,15 @@ struct BatchCommandOutput {
     planned_paths: Vec<String>,
     /// Workspace-relative paths still pending after a partial write or abort.
     pending_paths: Vec<String>,
+    /// Request identity persisted on created tasks (present only with tasks).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    request_id: Option<String>,
+    /// Alias-to-heading results for requested tasks.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    tasks: Vec<BatchTaskResult>,
+    /// Request-local alias -> `:ID:` mapping of created or reused tasks.
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    aliases: BTreeMap<String, String>,
     /// Heading `:ID:` allocations minted in memory.
     id_allocations: Vec<BatchIdAllocation>,
     /// Per-edge results in input order.
@@ -136,33 +121,6 @@ struct BatchCommandOutput {
 // endregion
 
 // region Input Parsing & Cache Sync
-
-/// Reads and strictly parses the JSON request from `--input <file|->`.
-fn read_batch_request(input: &str) -> Result<Vec<BatchEdgeInput>, String> {
-    let raw = if input == "-" {
-        let mut buf = String::new();
-        std::io::stdin()
-            .lock()
-            .read_to_string(&mut buf)
-            .map_err(|e| format!("unable to read stdin: {e}"))?;
-        buf
-    } else {
-        fs::read_to_string(input)
-            .map_err(|e| format!("unable to read input file '{input}': {e}"))?
-    };
-
-    let parsed: BatchRequestJson =
-        serde_json::from_str(&raw).map_err(|e| format!("invalid batch JSON input: {e}"))?;
-    Ok(parsed
-        .edges
-        .into_iter()
-        .map(|e| BatchEdgeInput {
-            blocker: e.blocker,
-            blocked: e.blocked,
-            trigger_state: e.trigger_state,
-        })
-        .collect())
-}
 
 /// Refreshes `WorkspaceCache` via the write-through path after successful Org file writes.
 fn refresh_workspace_cache(
@@ -262,8 +220,9 @@ fn emit_human_output(output: &BatchCommandOutput) {
     }
     let status = output.status.as_str();
     println!(
-        "dep-batch {status}: {} edges, {} IDs minted, {} files written, {} pending",
+        "dep-batch {status}: {} edges, {} tasks, {} IDs minted, {} files written, {} pending",
         output.edges.len(),
+        output.tasks.len(),
         output.id_allocations.len(),
         output.written_paths.len(),
         output.pending_paths.len()
@@ -290,6 +249,9 @@ fn emit_early_rejection(args: &DepBatchArgs, started: Instant, code: &str, messa
         written_paths: Vec::new(),
         planned_paths: Vec::new(),
         pending_paths: Vec::new(),
+        request_id: None,
+        tasks: Vec::new(),
+        aliases: BTreeMap::new(),
         id_allocations: Vec::new(),
         edges: Vec::new(),
         diagnostics: vec![BatchDiagnostic {
@@ -318,11 +280,11 @@ fn emit_early_rejection(args: &DepBatchArgs, started: Instant, code: &str, messa
 /// Executes `org update dep batch`.
 pub(crate) fn run_dep_batch(args: DepBatchArgs, no_cache: bool) -> i32 {
     let started = Instant::now();
-    let edges = match read_batch_request(&args.input) {
+    let request = match read_batch_request(&args.input) {
         Ok(e) => e,
         Err(msg) => return emit_early_rejection(&args, started, ERR_INVALID_INPUT, msg),
     };
-    let plan = match plan_dep_batch(&args.workspace, &edges, args.dry_run) {
+    let plan = match plan_batch_request(&args.workspace, &request, args.dry_run) {
         Ok(p) => p,
         Err(msg) => return emit_early_rejection(&args, started, ERR_INVALID_INPUT, msg),
     };
@@ -361,7 +323,7 @@ pub(crate) fn run_dep_batch(args: DepBatchArgs, no_cache: bool) -> i32 {
     let telemetry = BatchTelemetry {
         duration_us: started.elapsed().as_micros() as u64,
         files_scanned: plan.files_scanned,
-        edges_count: edges.len(),
+        edges_count: request.edges.len(),
         ids_minted: plan.id_allocations.len(),
         files_changed,
         outcome: status.as_str(),
@@ -376,6 +338,13 @@ pub(crate) fn run_dep_batch(args: DepBatchArgs, no_cache: bool) -> i32 {
         written_paths,
         planned_paths,
         pending_paths,
+        request_id: plan.request_id,
+        aliases: plan
+            .tasks
+            .iter()
+            .map(|t| (t.alias.clone(), t.id.clone()))
+            .collect(),
+        tasks: plan.tasks,
         id_allocations: plan.id_allocations,
         edges: plan.edges,
         diagnostics,

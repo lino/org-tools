@@ -56,7 +56,7 @@ pub(crate) enum SchemaListFormat {
 /// Flattened CLI arguments and flags for `org schema`.
 #[derive(Debug, Clone, Args)]
 pub(crate) struct SchemaCommandArgs {
-    /// Schema name (`fmt`, `query`, `agenda`, `columns`, `show`, `update`, `clock-status`, `clock-report`, `jscalendar`, `roam`, `fleeting`, `blocked`, `stuck`, `deps`, `dep-batch-input`, `dep-batch-output`).
+    /// Schema name (`fmt`, `query`, `agenda`, `columns`, `show`, `update`, `clock-status`, `clock-report`, `jscalendar`, `roam`, `fleeting`, `blocked`, `why-blocked`, `stuck`, `deps`, `dep-batch-input`, `dep-batch-output`).
     #[arg(
         value_name = "NAME",
         required_unless_present = "list",
@@ -279,6 +279,14 @@ const SCHEMA_REGISTRY: &[SchemaEntry] = &[
         path: "schemas/org-blocked-output.schema.json",
         description: "Schema for the JSON output of 'org query blocked --format json'.",
         body: include_str!("../../schemas/org-blocked-output.schema.json"),
+    },
+    SchemaEntry {
+        name: "why-blocked",
+        aliases: &["why-blocked", "org-why-blocked-output"],
+        id: "https://org-tools.dev/schemas/org-why-blocked-output.schema.json",
+        path: "schemas/org-why-blocked-output.schema.json",
+        description: "Schema for the JSON output of 'org query why-blocked --format json' and the 'org_query_why_blocked' MCP tool.",
+        body: include_str!("../../schemas/org-why-blocked-output.schema.json"),
     },
     SchemaEntry {
         name: "stuck",

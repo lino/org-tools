@@ -19,3 +19,5 @@ pub mod parser;
 pub mod predicate;
 /// Rich query, show, digest, link extraction, and FTS5 ranking helpers.
 pub mod rich;
+/// Blocked-task explanation: workspace resolution and renderers shared by CLI and MCP.
+pub mod why_blocked;

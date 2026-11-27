@@ -1,0 +1,87 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://org-tools.dev/schemas/org-why-blocked-output.schema.json",
+  "title": "org query why-blocked JSON output",
+  "description": "Schema for the JSON output of 'org query why-blocked --format json' and the payload (minus telemetry) of the 'org_query_why_blocked' MCP tool.",
+  "type": "object",
+  "required": ["entry", "blocked", "prerequisite_paths", "actionable", "diagnostics"],
+  "properties": {
+    "entry": {
+      "$ref": "#/$defs/entryNode",
+      "description": "The entry whose blockers are explained."
+    },
+    "blocked": {
+      "type": "boolean",
+      "description": "Whether the entry currently has unsatisfied :BLOCKER: requirements."
+    },
+    "prerequisite_paths": {
+      "type": "array",
+      "description": "Ordered prerequisite chains; each runs from a direct blocker to its deepest cause. Completed prerequisites are omitted.",
+      "items": {
+        "type": "array",
+        "minItems": 1,
+        "items": { "$ref": "#/$defs/prerequisiteNode" }
+      }
+    },
+    "actionable": {
+      "type": "array",
+      "description": "First actionable leaves: unfinished prerequisites with no unsatisfied blockers of their own.",
+      "items": { "$ref": "#/$defs/prerequisiteNode" }
+    },
+    "diagnostics": {
+      "type": "array",
+      "description": "Missing, ambiguous, cyclic, or unsupported expressions found while walking the chain.",
+      "items": { "$ref": "#/$defs/diagnostic" }
+    },
+    "telemetry": {
+      "type": "object",
+      "description": "Execution telemetry; present only in MCP tool results.",
+      "additionalProperties": true
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "entryNode": {
+      "type": "object",
+      "required": ["title", "keyword", "file", "line", "locator"],
+      "properties": {
+        "title": { "type": "string", "description": "Heading title or file title/stem for file nodes." },
+        "keyword": { "type": ["string", "null"], "description": "TODO keyword, or null if none." },
+        "file": { "type": "string", "description": "Path to the Org file containing the entry." },
+        "line": { "type": "integer", "minimum": 1, "description": "1-based heading or drawer line number." },
+        "locator": { "type": "string", "description": "OrgLocator string for the entry." }
+      },
+      "additionalProperties": false
+    },
+    "prerequisiteNode": {
+      "type": "object",
+      "required": ["title", "keyword", "file", "line", "locator", "condition"],
+      "properties": {
+        "title": { "type": "string", "description": "Heading title or file title/stem for file nodes." },
+        "keyword": { "type": ["string", "null"], "description": "TODO keyword, or null if none." },
+        "file": { "type": "string", "description": "Path to the Org file containing the prerequisite." },
+        "line": { "type": "integer", "minimum": 1, "description": "1-based heading or drawer line number." },
+        "locator": { "type": "string", "description": "OrgLocator string for the prerequisite." },
+        "condition": { "type": "string", "description": "Requirement the prerequisite fails to meet (for example 'must be done')." }
+      },
+      "additionalProperties": false
+    },
+    "diagnostic": {
+      "type": "object",
+      "required": ["kind", "message", "file", "line", "locator", "detail"],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": ["missing-id", "ambiguous-id", "cycle", "unsupported-expression"],
+          "description": "Class of the problem."
+        },
+        "message": { "type": "string", "description": "Human-readable description." },
+        "file": { "type": "string", "description": "Path to the file holding the offending :BLOCKER: property." },
+        "line": { "type": "integer", "minimum": 1, "description": "1-based heading line of the entry holding the property." },
+        "locator": { "type": "string", "description": "OrgLocator of the entry holding the offending :BLOCKER: property." },
+        "detail": { "type": "string", "description": "Offending ID, expression text, or cycle path." }
+      },
+      "additionalProperties": false
+    }
+  }
+}

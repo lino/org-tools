@@ -15,6 +15,7 @@ pub(crate) mod mcp;
 pub(crate) mod query;
 pub(crate) mod query_columns;
 pub(crate) mod query_gtd;
+pub(crate) mod query_why_blocked;
 pub(crate) mod refile;
 pub(crate) mod roam;
 pub(crate) mod roam_capture;

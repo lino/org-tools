@@ -277,22 +277,25 @@ pub(crate) fn run_blocked(args: GtdViewArgs) -> i32 {
         eprintln!("org: no blocked entries found");
         return EXIT_ISSUES;
     }
-    match args.format {
+    emit_blocked(&matches, &doc_refs, args.format);
+    EXIT_OK
+}
+
+/// Prints blocked `matches` with dependency details in the requested `format`.
+pub(crate) fn emit_blocked(
+    matches: &[MatchedEntry<'_>],
+    doc_refs: &[&OrgDocument],
+    format: QueryOutputFormat,
+) {
+    match format {
         QueryOutputFormat::Human => {
-            print!(
-                "{}",
-                query::output::render_blocked_human(&matches, &doc_refs)
-            )
+            print!("{}", query::output::render_blocked_human(matches, doc_refs))
         }
         QueryOutputFormat::Json => {
-            print!(
-                "{}",
-                query::output::render_blocked_json(&matches, &doc_refs)
-            )
+            print!("{}", query::output::render_blocked_json(matches, doc_refs))
         }
-        QueryOutputFormat::Locator => print!("{}", query::output::render_locators(&matches)),
+        QueryOutputFormat::Locator => print!("{}", query::output::render_locators(matches)),
     }
-    EXIT_OK
 }
 
 /// Returns `true` when `entry` is an inbox task (either in `inbox.org` or untagged/unscheduled active TODO).

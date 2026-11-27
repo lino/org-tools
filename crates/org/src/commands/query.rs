@@ -16,9 +16,8 @@ use org_tools_core::files::collect_org_files;
 
 use super::parse_org_files;
 use super::query_columns::{run_columns, ColumnsOutputFormat};
-use super::query_gtd::{
-    run_blocked, run_inbox, run_next, run_stuck, run_waiting, GtdViewArgs, NextArgs,
-};
+use super::query_gtd::{run_inbox, run_next, run_stuck, run_waiting, GtdViewArgs, NextArgs};
+use super::query_why_blocked::{run_blocked_command, run_why_blocked, BlockedArgs, WhyBlockedArgs};
 use crate::{query, EXIT_ERROR, EXIT_ISSUES, EXIT_OK};
 
 // region CLI Types
@@ -116,7 +115,9 @@ pub(crate) enum QueryCommand {
     /// Show agenda view (scheduled/deadline timeline and optional composite GTD sections).
     Agenda(query_agenda::AgendaArgs),
     /// Show blocked entries with dependency details.
-    Blocked(GtdViewArgs),
+    Blocked(BlockedArgs),
+    /// Explain why one entry is blocked: ordered prerequisite paths and first actionable leaves.
+    WhyBlocked(WhyBlockedArgs),
     /// GTD next actions: actionable tasks ranked by urgency and grouped by dimension.
     Next(Box<NextArgs>),
     /// GTD inbox: entries in `inbox.org` or with TODO keywords and no tags/planning dates.
@@ -308,7 +309,8 @@ pub(crate) fn run_query(command: QueryCommand, no_cache: bool) -> i32 {
             )
         }
         QueryCommand::Agenda(args) => query_agenda::run_agenda(args, no_cache),
-        QueryCommand::Blocked(args) => run_blocked(args),
+        QueryCommand::Blocked(args) => run_blocked_command(args),
+        QueryCommand::WhyBlocked(args) => run_why_blocked(args),
         QueryCommand::Next(args) => run_next(*args),
         QueryCommand::Inbox(args) => run_inbox(args),
         QueryCommand::Waiting(args) => run_waiting(args),

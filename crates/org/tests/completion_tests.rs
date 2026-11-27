@@ -225,6 +225,7 @@ fn slice1_value_hints_and_schema_possible_values_are_registered_across_cli() {
         "roam",
         "fleeting",
         "blocked",
+        "why-blocked",
         "stuck",
         "deps",
     ] {

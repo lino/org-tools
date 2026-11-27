@@ -68,6 +68,7 @@ features = [
   "navigation.instant",
   "navigation.path",
   "navigation.sections",
+  "navigation.tabs",
   "navigation.top",
   "navigation.tracking",
   "search.highlight",

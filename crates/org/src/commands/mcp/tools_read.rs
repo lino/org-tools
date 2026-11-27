@@ -13,12 +13,15 @@ use org_tools_core::cache::{
 };
 use org_tools_core::document::OrgDocument;
 use org_tools_core::files::collect_org_files;
+use org_tools_core::locator::OrgLocator;
 use org_tools_core::roam::{RoamBacklink, RoamNode};
 
+use super::confinement::{canonical_workspace_root, confine_and_rewrite_locator};
 use super::schema::{finish_tool_call, optional_positive_usize, require_non_empty_str};
 use super::McpSession;
 use crate::commands::query::collect_predicate_matches;
 use crate::commands::{parse_org_files, MutationTelemetry};
+use crate::query::why_blocked::{explain_locator, load_workspace_docs};
 use crate::{date, query};
 
 /// Resolved roam nodes, optional incoming backlinks, and execution telemetry.
@@ -283,5 +286,41 @@ pub(super) fn exec_query_blocked(
                 .unwrap_or_default();
         tel.duration_us = started.elapsed().as_micros() as u64;
         Ok(json!({ "entries": entries, "count": entries.len(), "telemetry": tel }))
+    })())
+}
+
+/// Executes `org_query_why_blocked`, returning the same explanation payload as the CLI plus telemetry.
+pub(super) fn exec_query_why_blocked(
+    session: &mut McpSession,
+    args: &Map<String, Value>,
+    started: Instant,
+) -> Value {
+    finish_tool_call((|| {
+        let (display_ws, norm_ws, is_default) = session
+            .prepare_workspace(args, &["locator", "workspace"])
+            .map_err(|e| (e, session.empty_telemetry(started)))?;
+        let raw = require_non_empty_str(args, "locator")
+            .map_err(|e| (e, session.empty_telemetry(started)))?;
+        let canon_ws = canonical_workspace_root(&norm_ws)
+            .map_err(|e| (e, session.empty_telemetry(started)))?;
+        let locator = OrgLocator::parse(&raw)
+            .map_err(|e| e.to_string())
+            .and_then(|loc| confine_and_rewrite_locator(&loc, &display_ws, &canon_ws))
+            .map_err(|e| (e, session.empty_telemetry(started)))?;
+        let mut tel = session
+            .sync_telemetry(&norm_ws, is_default, started)
+            .map_err(|e| (e, session.empty_telemetry(started)))?;
+        let explained = load_workspace_docs(&display_ws)
+            .and_then(|docs| explain_locator(&docs, &display_ws, &locator));
+        tel.duration_us = started.elapsed().as_micros() as u64;
+        let expl = match explained {
+            Ok(expl) => expl,
+            Err(msg) => return Err((msg, tel)),
+        };
+        let mut payload = serde_json::to_value(&expl).unwrap_or_default();
+        if let Some(obj) = payload.as_object_mut() {
+            obj.insert("telemetry".to_string(), json!(tel));
+        }
+        Ok(payload)
     })())
 }

@@ -19,13 +19,14 @@ use tempfile::TempDir;
 
 /// Forbidden machine-specific path prefix in repository configuration files.
 const FORBIDDEN_USER_PATH_PREFIX: &str = "/Users/";
-/// Expected 16 MCP tool names exposed by `org mcp`.
+/// Expected 17 MCP tool names exposed by `org mcp`.
 #[rustfmt::skip]
 const EXPECTED_TOOLS: &[&str] = &[
     "org_roam_node", "org_roam_backlinks", "org_roam_search", "org_query_next",
-    "org_query_blocked", "org_query_agenda", "org_show", "org_update_state",
-    "org_update_planning", "org_fmt_file", "org_refile", "org_clock_in",
-    "org_clock_out", "org_roam_capture", "org_fleeting_list", "org_fleeting_transform",
+    "org_query_blocked", "org_query_why_blocked", "org_query_agenda", "org_show",
+    "org_update_state", "org_update_planning", "org_fmt_file", "org_refile",
+    "org_clock_in", "org_clock_out", "org_roam_capture", "org_fleeting_list",
+    "org_fleeting_transform",
 ];
 /// UUID for the hub specification file node in the synthetic workspace.
 const HUB_ID: &str = "10000000-0000-4000-8000-000000000101";
@@ -442,3 +443,7 @@ fn slice3_workspace_confinement_symlink_and_extension_guards() {
 
 #[path = "mcp_tests/roam_workflow.rs"]
 mod roam_workflow;
+
+/// MCP `org_query_why_blocked` parity, schema, diagnostics, and confinement tests.
+#[path = "mcp_tests/why_blocked.rs"]
+mod why_blocked;

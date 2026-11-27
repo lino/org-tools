@@ -32,13 +32,17 @@ use self::schema::{
     ALL_TOOL_NAMES, DEFAULT_PROTOCOL_VERSION, ERR_INVALID_PARAMS, ERR_INVALID_REQUEST,
     ERR_METHOD_NOT_FOUND, ERR_PARSE_ERROR, SERVER_NAME, TOOL_CLOCK_IN, TOOL_CLOCK_OUT,
     TOOL_FLEETING_LIST, TOOL_FLEETING_TRANSFORM, TOOL_FMT_FILE, TOOL_QUERY_AGENDA,
-    TOOL_QUERY_BLOCKED, TOOL_QUERY_NEXT, TOOL_REFILE, TOOL_ROAM_BACKLINKS, TOOL_ROAM_CAPTURE,
-    TOOL_ROAM_NODE, TOOL_ROAM_SEARCH, TOOL_SHOW, TOOL_UPDATE_PLANNING, TOOL_UPDATE_STATE,
+    TOOL_QUERY_BLOCKED, TOOL_QUERY_NEXT, TOOL_QUERY_WHY_BLOCKED, TOOL_REFILE, TOOL_ROAM_BACKLINKS,
+    TOOL_ROAM_CAPTURE, TOOL_ROAM_NODE, TOOL_ROAM_SEARCH, TOOL_SHOW, TOOL_UPDATE_PLANNING,
+    TOOL_UPDATE_STATE,
 };
 use self::tools_clock::{exec_clock_in, exec_clock_out};
 use self::tools_lifecycle::exec_refile;
 use self::tools_planning::{exec_query_agenda, exec_update_planning};
-use self::tools_read::{exec_query_blocked, exec_roam_backlinks, exec_roam_node, exec_roam_search};
+use self::tools_read::{
+    exec_query_blocked, exec_query_why_blocked, exec_roam_backlinks, exec_roam_node,
+    exec_roam_search,
+};
 use self::tools_roam_workflow::{
     exec_fleeting_list, exec_fleeting_transform, exec_query_next, exec_roam_capture,
 };
@@ -260,6 +264,7 @@ fn try_dispatch_read_tool(
         TOOL_ROAM_SEARCH => Some(exec_roam_search(session, args, started)),
         TOOL_QUERY_NEXT => Some(exec_query_next(session, args, started)),
         TOOL_QUERY_BLOCKED => Some(exec_query_blocked(session, args, started)),
+        TOOL_QUERY_WHY_BLOCKED => Some(exec_query_why_blocked(session, args, started)),
         TOOL_QUERY_AGENDA => Some(exec_query_agenda(session, args, started)),
         TOOL_SHOW => Some(exec_show(session, args, started)),
         TOOL_FLEETING_LIST => Some(exec_fleeting_list(session, args, started)),

@@ -49,6 +49,9 @@ pub(super) const TOOL_QUERY_NEXT: &str = "org_query_next";
 /// MCP tool name listing entries blocked by unresolved `org-edna` `:BLOCKER:` rules.
 pub(super) const TOOL_QUERY_BLOCKED: &str = "org_query_blocked";
 
+/// MCP tool name explaining why one entry is blocked (ordered prerequisite paths and actionable leaves).
+pub(super) const TOOL_QUERY_WHY_BLOCKED: &str = "org_query_why_blocked";
+
 /// MCP tool name projecting the multi-day agenda timeline and optional GTD sections.
 pub(super) const TOOL_QUERY_AGENDA: &str = "org_query_agenda";
 
@@ -67,13 +70,14 @@ pub(super) const TOOL_FMT_FILE: &str = "org_fmt_file";
 /// MCP tool name atomically refiling an Org subtree across files or under a new heading.
 pub(super) const TOOL_REFILE: &str = "org_refile";
 
-/// Ordered registry of all 16 supported MCP tool names.
+/// Ordered registry of all 17 supported MCP tool names.
 pub(super) const ALL_TOOL_NAMES: &[&str] = &[
     TOOL_ROAM_NODE,
     TOOL_ROAM_BACKLINKS,
     TOOL_ROAM_SEARCH,
     TOOL_QUERY_NEXT,
     TOOL_QUERY_BLOCKED,
+    TOOL_QUERY_WHY_BLOCKED,
     TOOL_QUERY_AGENDA,
     TOOL_SHOW,
     TOOL_UPDATE_STATE,
@@ -148,7 +152,7 @@ fn roam_and_query_descriptors() -> Vec<Value> {
     ]
 }
 
-/// Builds the 3 blocked-query, agenda-timeline, and single-node show tool descriptors.
+/// Builds the 4 blocked-query, why-blocked, agenda-timeline, and single-node show tool descriptors.
 fn agenda_and_show_descriptors() -> Vec<Value> {
     let ws_prop =
         json!({ "type": "string", "description": "Optional workspace root directory override." });
@@ -159,6 +163,15 @@ fn agenda_and_show_descriptors() -> Vec<Value> {
             "List entries currently blocked by org-edna :BLOCKER: conditions with blocker details.",
             json!({ "limit": limit_prop, "workspace": ws_prop }),
             &[],
+        ),
+        tool_descriptor(
+            TOOL_QUERY_WHY_BLOCKED,
+            "Explain why one entry is blocked: ordered prerequisite paths across the workspace, first actionable leaves, and missing/ambiguous/cycle/unsupported diagnostics.",
+            json!({
+                "locator": { "type": "string", "description": "OrgLocator of the blocked entry (id:<uuid>, <file>::#<id>, <file>::*/Path, or <file>::<line>)." },
+                "workspace": ws_prop
+            }),
+            &["locator"],
         ),
         tool_descriptor(
             TOOL_QUERY_AGENDA,
@@ -232,7 +245,7 @@ fn write_tool_descriptors() -> Vec<Value> {
     ]
 }
 
-/// Constructs the complete `tools/list` result object for all 16 MCP tools.
+/// Constructs the complete `tools/list` result object for all 17 MCP tools.
 pub(super) fn build_tools_list_result() -> Value {
     let mut tools = roam_and_query_descriptors();
     tools.extend(agenda_and_show_descriptors());

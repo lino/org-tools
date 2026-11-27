@@ -252,14 +252,15 @@ org-tools is a Cargo workspace with two crates:
 
 * Documentation
 
-Published via the Diátaxis Zensical site ([[file:zensical.toml][zensical.toml]], =mise run docs:build=)
-and native Unix =roff= manpages ([[file:man/org.1][man/org.1]] and [[file:man/org-tools.toml.5][man/org-tools.toml.5]]):
+Read the full documentation online at [[https://lino.github.io/org-tools/][lino.github.io/org-tools]] (built with
+[[file:zensical.toml][zensical.toml]] via =mise run docs:build=) or offline via native Unix =roff=
+manpages ([[file:man/org.1][man/org.1]] and [[file:man/org-tools.toml.5][man/org-tools.toml.5]]):
 
-- [[file:docs/index.md][docs/index.md]] — Diátaxis Zensical landing page
-- [[file:docs/tutorials/index.md][docs/tutorials/]] — Tutorials (five-minute quickstart, multi-vault workspace, first lint rule)
-- [[file:docs/how-to/index.md][docs/how-to/]] — How-to Guides (usage, GTD, Zettelkasten, MCP, LSP, CI, containers, releases, metrics)
-- [[file:docs/reference/index.md][docs/reference/]] — Reference (CLI & rules, configuration, JSON schemas, glossary) and [[file:docs/user/usage.org][usage.org]]
-- [[file:docs/explanation/index.md][docs/explanation/]] — Explanation (multi-vault design, config layering, =arc42= architecture, ADRs) and [[file:docs/technical/architecture.org][architecture.org]]
+- [[https://lino.github.io/org-tools/][Documentation Home]] ([[file:docs/index.md][docs/index.md]]) — Overview and quick paths by goal
+- [[https://lino.github.io/org-tools/tutorials/][Tutorials]] ([[file:docs/tutorials/index.md][docs/tutorials/]]) — Five-minute quickstart, multi-vault workspace, and writing a lint rule
+- [[https://lino.github.io/org-tools/how-to/][How-to Guides]] ([[file:docs/how-to/index.md][docs/how-to/]]) — Usage, GTD, Zettelkasten, MCP, LSP, CI, containers, releases, and metrics
+- [[https://lino.github.io/org-tools/reference/][Reference]] ([[file:docs/reference/index.md][docs/reference/]]) — CLI & rules, configuration, JSON schemas, glossary, and [[file:docs/user/usage.org][usage.org]]
+- [[https://lino.github.io/org-tools/explanation/][Explanation]] ([[file:docs/explanation/index.md][docs/explanation/]]) — Multi-vault design, config layering, =arc42= architecture, ADRs, and [[file:docs/technical/architecture.org][architecture.org]]
 - [[file:docs/org-ecosystem.org][docs/org-ecosystem.org]] — Org-mode ecosystem and extension reference
 - [[file:schemas/][schemas/]] — JSON Schema Draft 2020-12 contracts (=org schema --list=)
 

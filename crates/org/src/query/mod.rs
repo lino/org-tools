@@ -7,6 +7,8 @@
 pub mod agenda;
 /// Human, locator, Org-mode, GFM Markdown, and JSON renderers for agenda reports.
 pub mod agenda_render;
+/// Workspace dependency-health audit entrypoint and renderers for `org query dep-health`.
+pub mod dep_health;
 /// Dependency graph edge extraction and diagram output for `org-edna` `BLOCKER` and `TRIGGER`.
 pub mod deps;
 /// Candidate ranking and human/JSON/`--pick` renderers for `org [query] next`.

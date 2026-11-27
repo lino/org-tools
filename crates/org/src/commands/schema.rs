@@ -56,7 +56,7 @@ pub(crate) enum SchemaListFormat {
 /// Flattened CLI arguments and flags for `org schema`.
 #[derive(Debug, Clone, Args)]
 pub(crate) struct SchemaCommandArgs {
-    /// Schema name (`fmt`, `query`, `agenda`, `columns`, `show`, `update`, `clock-status`, `clock-report`, `jscalendar`, `roam`, `fleeting`, `blocked`, `why-blocked`, `stuck`, `deps`, `dep-batch-input`, `dep-batch-output`, `gtd-clarify-input`, `gtd-clarify-output`).
+    /// Schema name (`fmt`, `query`, `agenda`, `columns`, `show`, `update`, `clock-status`, `clock-report`, `jscalendar`, `roam`, `fleeting`, `blocked`, `why-blocked`, `dep-health`, `stuck`, `deps`, `dep-batch-input`, `dep-batch-output`, `gtd-clarify-input`, `gtd-clarify-output`).
     #[arg(
         value_name = "NAME",
         required_unless_present = "list",
@@ -287,6 +287,14 @@ const SCHEMA_REGISTRY: &[SchemaEntry] = &[
         path: "schemas/org-why-blocked-output.schema.json",
         description: "Schema for the JSON output of 'org query why-blocked --format json' and the 'org_query_why_blocked' MCP tool.",
         body: include_str!("../../schemas/org-why-blocked-output.schema.json"),
+    },
+    SchemaEntry {
+        name: "dep-health",
+        aliases: &["dep-health", "dep_health", "org-dep-health-output"],
+        id: "https://org-tools.dev/schemas/org-dep-health-output.schema.json",
+        path: "schemas/org-dep-health-output.schema.json",
+        description: "Schema for the JSON output of 'org query dep-health --format json'.",
+        body: include_str!("../../schemas/org-dep-health-output.schema.json"),
     },
     SchemaEntry {
         name: "stuck",

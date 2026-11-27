@@ -44,6 +44,11 @@ You can inspect daily agendas, `org-habit` consistency streaks, and property rol
    org query why-blocked id:5d0e1c1a --workspace ~/org/
    org query blocked ~/org/projects/ --workspace ~/org/
    ```
+   Audit dependency health without touching any file. Add `--check-reciprocal` to also list blockers lacking a `:TRIGGER:` back:
+   ```sh
+   org query dep-health --workspace ~/org/
+   org query dep-health ~/org/projects/ --workspace ~/org/ --check-reciprocal --format json
+   ```
 1. Project a multi-day agenda timeline with `org query agenda`, including overdue items, deadline warnings, repeaters, and `org-habit` graphs.
    ```sh
    org query agenda --from 2026-04-06 --days 7 --warning-days 14 ~/org/

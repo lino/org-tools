@@ -12,6 +12,12 @@ Historical releases (`0.1.0` through `0.3.0`) summarize major capabilities at a 
 
 ### Added
 
+- **`org query dep-health`**: Read-only workspace audit of `:BLOCKER:` and `:TRIGGER:` health with `org query dep-health [PATHS...] --workspace <vault> [--check-reciprocal] [--format human|json|locator]`.
+  - Reuses the `why-blocked` expression diagnostics and finder resolver across every `.org` file, and reports `dangling-reference`, `ambiguous-reference`, `duplicate-id`, `cycle`, and `unsupported-expression` findings with property, file, line, and locator in stable sorted JSON; cycles are detected independent of TODO state.
+  - Positional paths only limit where findings are reported; resolution still spans the whole workspace, and a cycle is reported when any member is in scope.
+  - `--check-reciprocal` (alias `--reciprocal`) opts in to `missing-reciprocal` findings for blockers whose target has no `:TRIGGER:` pointing back; it is off by default.
+  - Never writes Org files; exits `0` without findings, `1` with findings, and `2` for an invalid workspace or path.
+  - Published `dep-health` (`schemas/org-dep-health-output.schema.json`) via `org schema`; shell completions, manpage, and usage docs cover the new subcommand.
 - **`org query why-blocked`**: Explain why one entry is blocked with `org query why-blocked <locator> --workspace <vault> [--format human|json|locator]`.
   - Walks the `:BLOCKER:` chain across every `.org` file in the workspace and returns ordered prerequisite paths (direct blocker first) plus the first actionable leaves; completed prerequisites are omitted.
   - Reports missing IDs, ambiguous IDs, dependency cycles, and unsupported expressions as distinct diagnostics (`missing-id`, `ambiguous-id`, `cycle`, `unsupported-expression`) carrying the locator, file, and line of the entry that holds the offending `:BLOCKER:`.

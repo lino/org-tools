@@ -90,6 +90,7 @@ org schema --list --format json \
     | `stuck`        | `org-stuck-output`       | `schemas/org-stuck-output.schema.json`        | `org query stuck --format json`             |
     | `deps`         | `dependencies`           | `schemas/org-deps-output.schema.json`         | `org query deps --format json`              |
     | `why-blocked`  | `org-why-blocked-output` | `schemas/org-why-blocked-output.schema.json`  | `org query why-blocked --format json`       |
+    | `dep-health`   | `org-dep-health-output`  | `schemas/org-dep-health-output.schema.json`   | `org query dep-health --format json`        |
     | `clock-report` | `clock_report`           | `schemas/org-clock-report-output.schema.json` | `org clock report --format json`            |
     | `clock-status` | `clock_status`           | `schemas/org-clock-status-output.schema.json` | `org clock status --format json`            |
     | `mutation`     | `update`, `archive`      | `schemas/org-mutation-output.schema.json`     | `org update *`, `org refile`, `org archive` |

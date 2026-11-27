@@ -1,0 +1,61 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://org-tools.dev/schemas/org-dep-health-output.schema.json",
+  "title": "org query dep-health JSON output",
+  "description": "Schema for the JSON output of 'org query dep-health --format json': a read-only audit of :BLOCKER: and :TRIGGER: health across a workspace.",
+  "type": "object",
+  "required": ["workspace_files", "scoped_files", "reciprocal_checked", "findings"],
+  "properties": {
+    "workspace_files": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Number of Org files used for dependency resolution."
+    },
+    "scoped_files": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Number of Org files whose findings are reported (all workspace files unless display paths were given)."
+    },
+    "reciprocal_checked": {
+      "type": "boolean",
+      "description": "Whether the opt-in missing-reciprocal-trigger check ran."
+    },
+    "findings": {
+      "type": "array",
+      "description": "Findings sorted by file, line, kind, property, and detail.",
+      "items": { "$ref": "#/$defs/finding" }
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "finding": {
+      "type": "object",
+      "required": ["kind", "property", "message", "file", "line", "locator", "detail"],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "dangling-reference",
+            "ambiguous-reference",
+            "duplicate-id",
+            "cycle",
+            "unsupported-expression",
+            "missing-reciprocal"
+          ],
+          "description": "Class of the problem."
+        },
+        "property": {
+          "type": "string",
+          "enum": ["BLOCKER", "TRIGGER", "ID"],
+          "description": "Property the finding concerns."
+        },
+        "message": { "type": "string", "description": "Human-readable description." },
+        "file": { "type": "string", "description": "Path to the Org file holding the offending property." },
+        "line": { "type": "integer", "minimum": 1, "description": "1-based heading or drawer line of the anchoring entry." },
+        "locator": { "type": "string", "description": "OrgLocator of the anchoring entry." },
+        "detail": { "type": "string", "description": "Offending ID, expression text, cycle path, or related blocker locator." }
+      },
+      "additionalProperties": false
+    }
+  }
+}

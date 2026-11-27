@@ -29,13 +29,16 @@ Apply auto-fixable formatting rules (`F001` through `F008`) to Org files in plac
 Search headings with \fB\-\-fts\fR ranked full-text queries, optional \fB\-\-include\fR fields, \fB\-\-exclude\-properties\fR for digest calculation, and composable scope filtering (\fB\-\-scope\fR, \fB\-\-for\-project\fR, \fB\-\-for\-landscape\fR, \fB\-\-forge\-path\fR, \fB\-\-strict\-scope\fR, \fB\-\-scope\-config\fR).
 .TP
 .B query \fISUBCOMMAND\fR
-Search headings (`search`, `next`, `inbox`, `waiting`, `someday`, `projects`, `stuck`, `blocked`, `why-blocked`, `deps`, `agenda`, `columns`).
+Search headings (`search`, `next`, `inbox`, `waiting`, `someday`, `projects`, `stuck`, `blocked`, `why-blocked`, `dep-health`, `deps`, `agenda`, `columns`).
 .TP
 .B query blocked \fR[\fB\-\-workspace\fR \fIDIR\fR] [\fIPATHS\fR...]
 List entries blocked by unsatisfied `:BLOCKER:` dependencies. With \fB\-\-workspace\fR every `.org` file under \fIDIR\fR takes part in dependency resolution and the positional \fIPATHS\fR only filter which blocked entries are displayed.
 .TP
 .B query why\-blocked \fILOCATOR\fR [\fB\-\-workspace\fR \fIDIR\fR] [\fB\-\-format\fR \fIhuman|json|locator\fR]
 Explain why one entry is blocked: ordered prerequisite paths across the workspace, the first actionable leaves (completed prerequisites are omitted), and diagnostics (`missing-id`, `ambiguous-id`, `cycle`, `unsupported-expression`) with source locators. JSON output conforms to `org schema why-blocked`.
+.TP
+.B query dep\-health \fR[\fIPATHS\fR...] [\fB\-\-workspace\fR \fIDIR\fR] [\fB\-\-check\-reciprocal\fR] [\fB\-\-format\fR \fIhuman|json|locator\fR]
+Audit \fB:BLOCKER:\fR and \fB:TRIGGER:\fR health across the workspace without modifying any file. Reports dangling and ambiguous \fBids(...)\fR references, duplicate \fB:ID:\fR values, dependency cycles, and unsupported expressions with source locators. The positional \fIPATHS\fR only limit where findings are reported; every file under \fIDIR\fR still takes part in resolution. \fB\-\-check\-reciprocal\fR (alias \fB\-\-reciprocal\fR) additionally reports blockers whose target has no \fB:TRIGGER:\fR back. Exits 0 without findings, 1 with findings, and 2 on invalid input. JSON output conforms to \fBorg schema dep\-health\fR.
 .TP
 .B update add\-id \fR[\fIPATHS\fR...]
 Add :ID: properties to entries that lack them. Accepts \fB\-\-file\fR, \fB\-\-headings\fR, \fB\-\-max\-level\fR, \fB\-\-locator\fR, \fB\-\-uuidv5\-seed\fR, and \fB\-\-write\-seed\fR.

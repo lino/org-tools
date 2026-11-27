@@ -226,6 +226,7 @@ fn slice1_value_hints_and_schema_possible_values_are_registered_across_cli() {
         "fleeting",
         "blocked",
         "why-blocked",
+        "dep-health",
         "stuck",
         "deps",
     ] {

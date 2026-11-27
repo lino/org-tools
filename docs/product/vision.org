@@ -37,7 +37,7 @@ compose via Unix pipes.
 | =org show=      | Bounded node slices with =--expand-includes=         | Done   |
 | =org export=    | iCalendar, JSCalendar, and GFM (=--expand-includes=) | Done   |
 | =org archive=   | Archive done entries                                 | Done   |
-| =org mcp=       | 16-tool Model Context Protocol stdio server          | Done   |
+| =org mcp=       | 17-tool Model Context Protocol stdio server          | Done   |
 | =org lsp=       | Language Server Protocol diagnostics and navigation  | Done   |
 | =org schema=    | Print JSON schemas for output types                  | Done   |
 | /org-edna/      | Dependency lint + query                              | Done   |

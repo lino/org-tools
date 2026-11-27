@@ -481,6 +481,12 @@ org query blocked [OPTIONS] [PATHS...]
 | =--format json=    | JSON output with =blocking_entries= array            |
 | =--format locator= | One OrgLocator per line (for piping)                 |
 | =--limit N=        | Maximum results to return                            |
+| =--workspace DIR=  | Resolve dependencies across every =.org= file in DIR |
+
+Without =--workspace=, dependencies resolve only among the scanned paths. With
+=--workspace=, every =.org= file under the workspace takes part in resolution
+and the positional paths only filter which blocked entries are displayed, so a
+task whose prerequisite lives in another directory still reports it.
 
 #+begin_src sh
 # Show all blocked tasks with dependency details
@@ -488,6 +494,46 @@ org query blocked ~/org/
 
 # JSON output for programmatic consumption
 org query blocked --format json ~/org/projects/
+
+# Show only blocked tasks under projects/, resolving blockers anywhere in the vault
+org query blocked ~/org/projects/ --workspace ~/org/
+#+end_src
+
+** Why Blocked (=org query why-blocked=)
+
+Explain why one entry is blocked. The command walks the =:BLOCKER:= chain across
+the whole workspace and reports ordered prerequisite paths (direct blocker first,
+deepest cause last) plus the first actionable leaves: unfinished prerequisites
+that have nothing left blocking them. Completed prerequisites are omitted.
+
+#+begin_src sh
+org query why-blocked <LOCATOR> --workspace <DIR> [--format human|json|locator]
+#+end_src
+
+| Option             | Description                                                                        |
+|--------------------+------------------------------------------------------------------------------------|
+| =<LOCATOR>=        | =id:<uuid>=, =<file>::#<custom-id>=, =<file>::*/Outline/Path=, or =<file>::<line>= |
+| =--workspace DIR=  | Workspace root (default: =ORG_TOOLS_WORKSPACE= or the discovered project root)     |
+| =--format human=   | Paths, actionable leaves, and diagnostics as text (default)                        |
+| =--format json=    | Structured result validated by =org schema why-blocked=                            |
+| =--format locator= | One locator per actionable leaf                                                    |
+
+Problems found while walking the chain are reported as =diagnostics= with the
+locator, file, and line of the entry holding the offending =:BLOCKER:= property:
+
+| Kind                     | Meaning                                                                |
+|--------------------------+------------------------------------------------------------------------|
+| =missing-id=             | An =ids(...)= value matches no entry or file node in the workspace     |
+| =ambiguous-id=           | An =ids(...)= value matches several entries and is not followed        |
+| =cycle=                  | A prerequisite chain loops back onto an entry being expanded           |
+| =unsupported-expression= | Malformed expression, or one that needs Emacs (=relatives=, variables) |
+
+The command exits =0= whenever the entry resolves (including when it is not
+blocked) and =2= when the locator is invalid, unknown, or ambiguous. Trigger
+evaluation and TODO transitions are not touched.
+
+#+begin_src sh
+org query why-blocked id:5d0e1c1a --workspace ~/org/ --format json
 #+end_src
 
 ** Stuck Projects (=org query stuck=)
@@ -1263,24 +1309,25 @@ Every =tools/call= response returns standard MCP =CallToolResult= (=content=,
 =structuredContent=, =isError=) with structured =telemetry= (=duration_us=,
 =files_scanned=, =cache_hits=, =cache_misses=):
 
-| Tool                     | Required Args      | Optional Args                                                              | Purpose                                                       |
-|--------------------------+--------------------+----------------------------------------------------------------------------+---------------------------------------------------------------|
-| =org_roam_node=          | =query=            | =workspace=                                                                | Resolve =org-roam= v2 nodes by ID, title, or alias            |
-| =org_roam_backlinks=     | =target=           | =workspace=                                                                | List incoming =id:<uuid>= backlinks to a target node          |
-| =org_roam_search=        | =query=            | =limit=, =workspace=                                                       | Run structured query or FTS5 BM25 =body:= search              |
-| =org_roam_capture=       | =title=            | =type=, =template=, =body=, =parent=, =roam_dir=, =workspace=              | Capture a structured note via template into an org-roam vault |
-| =org_fleeting_list=      | /(none)/           | =status=, =roam_dir=, =workspace=                                          | List pending or refined Luhmann fleeting notes                |
-| =org_fleeting_transform= | =target=, =action= | =title=, =parent=, =context=, =effort=, =roam_dir=, =workspace=            | Reform a fleeting note into a Zettel or GTD task              |
-| =org_query_next=         | /(none)/           | =context=, =limit=, =roam_dir=, =workspace=                                | List actionable GTD next actions (with optional =@context=)   |
-| =org_query_blocked=      | /(none)/           | =limit=, =workspace=                                                       | List org-edna =:BLOCKER:= blocked tasks and blocking entries  |
-| =org_query_agenda=       | /(none)/           | =path=, =from=, =days=, =warning_days=, =composite=, =format=, =workspace= | Project multi-day agenda timeline and optional GTD sections   |
-| =org_show=               | =locator=          | =format=, =no_children=, =max_chars=, =workspace=                          | Extract bounded single-node slice (=json=, =org=, or =md=)    |
-| =org_update_state=       | =locator=, =state= | =dry_run=, =workspace=                                                     | Transition TODO state with =:TRIGGER:= cascades & cache sync  |
-| =org_update_planning=    | =kind=             | =locator=, =targets=, =value=, =clear=, =dry_run=, =workspace=             | Set, shift, or clear =SCHEDULED= / =DEADLINE= & sync cache    |
-| =org_clock_in=           | =locator=          | =start_time=, =dry_run=, =workspace=                                       | Start an active clock inside the target entry logbook         |
-| =org_clock_out=          | /(none)/           | =stop_time=, =locator=, =dry_run=, =workspace=                             | Clock out of running entries and record duration delta        |
-| =org_refile=             | =source=, =target= | =as_sibling=, =copy=, =dry_run=, =workspace=                               | Move or copy a heading subtree to a destination outline       |
-| =org_fmt_file=           | =path=             | =check_only=, =workspace=                                                  | Check or format a workspace =.org= file & refresh warm cache  |
+| Tool                     | Required Args      | Optional Args                                                              | Purpose                                                         |
+|--------------------------+--------------------+----------------------------------------------------------------------------+-----------------------------------------------------------------|
+| =org_roam_node=          | =query=            | =workspace=                                                                | Resolve =org-roam= v2 nodes by ID, title, or alias              |
+| =org_roam_backlinks=     | =target=           | =workspace=                                                                | List incoming =id:<uuid>= backlinks to a target node            |
+| =org_roam_search=        | =query=            | =limit=, =workspace=                                                       | Run structured query or FTS5 BM25 =body:= search                |
+| =org_roam_capture=       | =title=            | =type=, =template=, =body=, =parent=, =roam_dir=, =workspace=              | Capture a structured note via template into an org-roam vault   |
+| =org_fleeting_list=      | /(none)/           | =status=, =roam_dir=, =workspace=                                          | List pending or refined Luhmann fleeting notes                  |
+| =org_fleeting_transform= | =target=, =action= | =title=, =parent=, =context=, =effort=, =roam_dir=, =workspace=            | Reform a fleeting note into a Zettel or GTD task                |
+| =org_query_next=         | /(none)/           | =context=, =limit=, =roam_dir=, =workspace=                                | List actionable GTD next actions (with optional =@context=)     |
+| =org_query_blocked=      | /(none)/           | =limit=, =workspace=                                                       | List org-edna =:BLOCKER:= blocked tasks and blocking entries    |
+| =org_query_why_blocked=  | =locator=          | =workspace=                                                                | Explain a blocked task: prerequisite paths, leaves, diagnostics |
+| =org_query_agenda=       | /(none)/           | =path=, =from=, =days=, =warning_days=, =composite=, =format=, =workspace= | Project multi-day agenda timeline and optional GTD sections     |
+| =org_show=               | =locator=          | =format=, =no_children=, =max_chars=, =workspace=                          | Extract bounded single-node slice (=json=, =org=, or =md=)      |
+| =org_update_state=       | =locator=, =state= | =dry_run=, =workspace=                                                     | Transition TODO state with =:TRIGGER:= cascades & cache sync    |
+| =org_update_planning=    | =kind=             | =locator=, =targets=, =value=, =clear=, =dry_run=, =workspace=             | Set, shift, or clear =SCHEDULED= / =DEADLINE= & sync cache      |
+| =org_clock_in=           | =locator=          | =start_time=, =dry_run=, =workspace=                                       | Start an active clock inside the target entry logbook           |
+| =org_clock_out=          | /(none)/           | =stop_time=, =locator=, =dry_run=, =workspace=                             | Clock out of running entries and record duration delta          |
+| =org_refile=             | =source=, =target= | =as_sibling=, =copy=, =dry_run=, =workspace=                               | Move or copy a heading subtree to a destination outline         |
+| =org_fmt_file=           | =path=             | =check_only=, =workspace=                                                  | Check or format a workspace =.org= file & refresh warm cache    |
 
 * Language Server Protocol (=org lsp=)
 
@@ -1335,22 +1382,23 @@ org schema --list [--format human|json]
 org schema <NAME> [--output <PATH>]
 #+end_src
 
-| Name           | Aliases               | Describes output of               |
-|----------------+-----------------------+-----------------------------------|
-| =diagnostic=   | =fmt=, =diagnostics=  | =org fmt check --format json=     |
-| =query=        | =entry=, =entries=    | =org query search --format json=  |
-| =agenda=       | =org-agenda-output=   | =org query agenda --format json=  |
-| =columns=      | =org-columns-output=  | =org query columns --format json= |
-| =roam=         | =org-roam-output=     | =org roam * --format json=        |
-| =fleeting=     | =org-fleeting-output= | =org fleeting * --format json=    |
-| =show=         |                       | =org show --format json=          |
-| =blocked=      |                       | =org query blocked --format json= |
-| =stuck=        |                       | =org query stuck --format json=   |
-| =deps=         | =dependencies=        | =org query deps --format json=    |
-| =clock-report= | =clock_report=        | =org clock report --format json=  |
-| =clock-status= | =clock_status=        | =org clock status --format json=  |
-| =jscalendar=   | =jscal=               | =org export jscal=                |
-| =mutation=     | =update=, =archive=   | Mutation commands =--format json= |
+| Name           | Aliases                  | Describes output of                   |
+|----------------+--------------------------+---------------------------------------|
+| =diagnostic=   | =fmt=, =diagnostics=     | =org fmt check --format json=         |
+| =query=        | =entry=, =entries=       | =org query search --format json=      |
+| =agenda=       | =org-agenda-output=      | =org query agenda --format json=      |
+| =columns=      | =org-columns-output=     | =org query columns --format json=     |
+| =roam=         | =org-roam-output=        | =org roam * --format json=            |
+| =fleeting=     | =org-fleeting-output=    | =org fleeting * --format json=        |
+| =show=         |                          | =org show --format json=              |
+| =blocked=      |                          | =org query blocked --format json=     |
+| =why-blocked=  | =org-why-blocked-output= | =org query why-blocked --format json= |
+| =stuck=        |                          | =org query stuck --format json=       |
+| =deps=         | =dependencies=           | =org query deps --format json=        |
+| =clock-report= | =clock_report=           | =org clock report --format json=      |
+| =clock-status= | =clock_status=           | =org clock status --format json=      |
+| =jscalendar=   | =jscal=                  | =org export jscal=                    |
+| =mutation=     | =update=, =archive=      | Mutation commands =--format json=     |
 
 Schema files are also available in =schemas/= in the repository.
 

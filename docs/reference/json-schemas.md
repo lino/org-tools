@@ -34,7 +34,7 @@ Every schema declares `"$schema": "https://json-schema.org/draft/2020-12/schema"
 | `gtd-clarify-input`  | `org-gtd-clarify-input`  | `schemas/org-gtd-clarify-input.schema.json`   | `org roam gtd clarify --input <FILE\|->`    |
 | `gtd-clarify-output` | `org-gtd-clarify-output` | `schemas/org-gtd-clarify-output.schema.json`  | `org roam gtd clarify --format json`        |
 
-`dep-batch-input` accepts optional `tasks` (created under existing destinations, addressed from edges as `alias:<name>`) and a `request_id`; `dep-batch-output` adds the `aliases` mapping, per-task `tasks` results, and the effective `request_id`.
+`dep-batch-input` accepts optional `tasks` and a `request_id`. Tasks are created under existing destinations and addressed from edges as `alias:<name>`. `dep-batch-output` adds the `aliases` mapping, per-task `tasks` results, and the effective `request_id`.
 
 ## Inspection Commands
 

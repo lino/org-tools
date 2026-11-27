@@ -107,6 +107,19 @@ org update dep batch --workspace ~/org --input - --dry-run --format json <<'JSON
 }
 JSON
 
+# Create tasks and link them (alias:<name>) in one all-or-nothing call
+org update dep batch --workspace ~/org --input - --format json <<'JSON'
+{
+  "tasks": [
+    { "alias": "design", "destination": "goals.org::*/Release", "title": "Design" },
+    { "alias": "build", "destination": "goals.org::*/Release", "title": "Build" }
+  ],
+  "edges": [
+    { "blocker": "alias:design", "blocked": "alias:build" }
+  ]
+}
+JSON
+
 # Preview archiving completed tasks as JSON without touching disk
 org archive --dry-run --format json ~/org/
 ```

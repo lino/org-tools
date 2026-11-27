@@ -224,3 +224,24 @@ fn schemas_describe_tasks_aliases_and_request_identity() {
         );
     }
 }
+
+/// Verifies the usage guide, changelog, manpage, and how-to document task creation.
+#[test]
+fn docs_and_manpage_describe_task_creation_and_aliases() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let read = |rel: &str| fs::read_to_string(root.join(rel)).unwrap();
+    let usage = read("docs/user/usage.org");
+    let changelog = read("docs/reference/changelog.md");
+    let man = read("man/org.1");
+    let how_to = read("docs/how-to/update-clock-and-export.md");
+    let architecture = read("docs/technical/architecture.org");
+    for needle in ["alias:<name>", "aliases", ":BATCH_REQUEST:", "request_id"] {
+        assert!(usage.contains(needle), "usage.org lacks {needle}");
+    }
+    assert!(changelog.contains("task creation"));
+    assert!(changelog.contains("UNKNOWN_ALIAS"));
+    assert!(man.contains("update dep batch"));
+    assert!(man.contains("alias:NAME"));
+    assert!(how_to.contains("alias:design"));
+    assert!(architecture.contains("update_dep_batch.rs"));
+}

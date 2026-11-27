@@ -43,6 +43,9 @@ Add :ID: properties to entries that lack them. Accepts \fB\-\-file\fR, \fB\-\-he
 .B update link \fB\-\-to\fR \fIDEST\fR \fILOCATOR\fR
 Insert an idempotent outbound link to another entry or file node.
 .TP
+.B update dep batch \fB\-\-workspace\fR \fIDIR\fR \fB\-\-input\fR \fIFILE|\-\fR [\fB\-\-dry\-run\fR] [\fB\-\-format\fR \fIhuman|json\fR]
+Create tasks under existing destinations and wire symmetric `:BLOCKER:` / `:TRIGGER:` dependencies in one all\-or\-nothing call. A JSON request (`org schema dep\-batch\-input`) may declare `tasks` with request\-local aliases that edges reference as `alias:NAME`; the JSON result returns the alias\-to\-ID mapping. Exact retries reuse created tasks by persisted request identity or a caller\-provided stable `id`.
+.TP
 .B update \fISUBCOMMAND\fR
 Mutate Org entries (`add-id`, `link`, `set-state`, `add-todo`, `add-cookie`, `set-property`, `delete-property`, `set-tags`, `set-scheduled`, `set-deadline`, `add-blocker`, `add-trigger`, `calc`).
 .TP

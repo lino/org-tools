@@ -14,16 +14,23 @@
 mod actions;
 pub mod batch;
 mod eval;
+mod explain;
 mod graph;
 mod parser;
 mod triggers;
 
 #[cfg(test)]
+mod explain_tests;
+#[cfg(test)]
 mod tests;
 
 pub use actions::TriggeredMutation;
 pub use eval::{
-    blocking_details, is_blocked, resolve_finder_targets, BlockerDetail, EdnaContext, EdnaTarget,
+    blocking_details, blocking_outcomes, is_blocked, resolve_finder_targets, BlockerDetail,
+    BlockerOutcome, EdnaContext, EdnaTarget,
+};
+pub use explain::{
+    explain_blocked, BlockedExplanation, DiagnosticKind, ExplainDiagnostic, ExplainNode,
 };
 pub use graph::{
     collect_resolved_targets, existing_trigger_states_for_target, find_entry_blocker_cycle,

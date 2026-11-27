@@ -1,6 +1,6 @@
 // Copyright (C) 2026 org-tools contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
-// fritz: allow-file-length=710 reason="Cohesive multi-finder scope evaluator, structural/file/olp finders, and condition predicates"
+// fritz: allow-file-length=760 reason="Cohesive multi-finder scope evaluator, structural/file/olp finders, and condition predicates"
 
 //! Multi-finder scope evaluation, condition predicates, and `:BLOCKER:` analysis.
 //!
@@ -51,6 +51,15 @@ pub struct BlockerDetail {
     pub locator: String,
     /// Human-readable summary of the unsatisfied condition.
     pub condition_desc: String,
+}
+
+/// One unsatisfied `:BLOCKER:` requirement with its resolved target (when it resolved).
+#[derive(Debug, Clone, PartialEq)]
+pub struct BlockerOutcome {
+    /// Structured diagnostic details describing the unsatisfied requirement.
+    pub detail: BlockerDetail,
+    /// Resolved target entry, or `None` when the referenced ID did not resolve.
+    pub target: Option<EdnaTarget>,
 }
 
 /// Owned file and entry index pair identifying a resolved org-edna target.
@@ -158,11 +167,11 @@ impl<'a> BlockerScope<'a> {
     }
 
     /// Flushes default `done?` checks if the active finder group had no explicit condition.
-    fn flush_implicit_done(&mut self, details: &mut Vec<BlockerDetail>) {
+    fn flush_implicit_done(&mut self, details: &mut Vec<BlockerOutcome>) {
         if self.has_finder && !self.checked_explicitly {
             for t in &self.targets {
                 if !is_target_done(t) {
-                    details.push(make_blocker_detail(t, "must be done"));
+                    details.push(make_outcome(t, "must be done"));
                 }
             }
         }
@@ -604,12 +613,20 @@ fn make_blocker_detail(target: &EvalTarget<'_>, condition_desc: &str) -> Blocker
     }
 }
 
+/// Builds a [`BlockerOutcome`] carrying both the diagnostic detail and the owned target.
+fn make_outcome(target: &EvalTarget<'_>, condition_desc: &str) -> BlockerOutcome {
+    BlockerOutcome {
+        detail: make_blocker_detail(target, condition_desc),
+        target: Some(target.to_owned_target()),
+    }
+}
+
 /// Evaluates a `:BLOCKER:` condition across `scope` and appends unsatisfied `details`.
 fn evaluate_blocker_condition<'a>(
     condition: &Condition,
     ctx: &EdnaContext<'a>,
     scope: &mut BlockerScope<'a>,
-    details: &mut Vec<BlockerDetail>,
+    details: &mut Vec<BlockerOutcome>,
 ) {
     scope.ensure_default_self(ctx);
     scope.checked_explicitly = true;
@@ -617,7 +634,7 @@ fn evaluate_blocker_condition<'a>(
     let desc = condition_description(condition);
     for target in &scope.targets {
         if !evaluate_condition_on_target(condition, target, None) {
-            details.push(make_blocker_detail(target, &desc));
+            details.push(make_outcome(target, &desc));
         }
     }
 }
@@ -627,7 +644,7 @@ fn evaluate_blocker_exprs<'a>(
     exprs: &[EdnaExpr],
     ctx: &EdnaContext<'a>,
     scope: &mut BlockerScope<'a>,
-    details: &mut Vec<BlockerDetail>,
+    details: &mut Vec<BlockerOutcome>,
 ) {
     for expr in exprs {
         match expr {
@@ -640,14 +657,17 @@ fn evaluate_blocker_exprs<'a>(
                 if let Finder::Ids(ids) = finder {
                     let (targets, missing) = resolve_ids_with_missing(ids, ctx);
                     for missing_id in missing {
-                        details.push(BlockerDetail {
-                            title: format!("Unresolved blocker target ID: {missing_id}"),
-                            keyword: None,
-                            file: String::new(),
-                            line: 0,
-                            locator: format!("id:{missing_id}"),
-                            condition_desc: "referenced blocker ID not found in documents"
-                                .to_string(),
+                        details.push(BlockerOutcome {
+                            detail: BlockerDetail {
+                                title: format!("Unresolved blocker target ID: {missing_id}"),
+                                keyword: None,
+                                file: String::new(),
+                                line: 0,
+                                locator: format!("id:{missing_id}"),
+                                condition_desc: "referenced blocker ID not found in documents"
+                                    .to_string(),
+                            },
+                            target: None,
                         });
                     }
                     scope.merge_targets(targets);
@@ -682,6 +702,17 @@ fn evaluate_blocker_exprs<'a>(
 /// Returns an empty vector when the entry has no `:BLOCKER:` property or all
 /// dependencies are satisfied.
 pub fn blocking_details(ctx: &EdnaContext<'_>) -> Vec<BlockerDetail> {
+    blocking_outcomes(ctx)
+        .into_iter()
+        .map(|o| o.detail)
+        .collect()
+}
+
+/// Returns every unsatisfied `:BLOCKER:` requirement together with its resolved target.
+///
+/// This is the single dependency evaluation shared by `org query blocked` and
+/// `org query why-blocked`; [`blocking_details`] is a projection of it.
+pub fn blocking_outcomes(ctx: &EdnaContext<'_>) -> Vec<BlockerOutcome> {
     let Some(blocker_value) = ctx.doc.property(ctx.entry_idx, "BLOCKER") else {
         return Vec::new();
     };

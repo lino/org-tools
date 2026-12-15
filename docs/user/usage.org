@@ -121,7 +121,13 @@ file.org:12:1: error [E001/unclosed-block] #+BEGIN_SRC without matching #+END_SR
 org fmt check --format json file.org
 #+end_src
 
-Returns a JSON array of diagnostic objects:
+The command writes one JSON array to stdout across all input files. A clean
+check returns =[]=. With =--fix=, progress goes to stderr and the array
+contains the remaining diagnostics. For piped input, use =org fmt format=
+to receive formatted Org text. A missing or unreadable input exits with
+code 2 even when other inputs are valid.
+
+A diagnostic array can look like this:
 
 #+begin_src json
 [
@@ -997,6 +1003,13 @@ org update add-cookie --dry-run project.org
 
 ** =org update calc=
 
+Calculation replaces only formula targets. Identifiers such as =007= and
+amounts such as =1.50= retain their spelling in other cells. Formula lines
+stay separate from the table so later runs can recalculate it. Literal
+blocks, including examples, are skipped. A table without a separator
+starts with a data row. If any formula fails, no files in that invocation
+are changed.
+
 Evaluate =#+TBLFM:= table formulas and fill in calculated results. Supports
 basic arithmetic and common aggregation functions without requiring Emacs.
 
@@ -1537,6 +1550,12 @@ Move done entries to an archive file. By default, entries are archived to
 =<filename>_archive.org=. This can be overridden with =--target= or per-file
 with =#+ARCHIVE:= in-buffer settings.
 
+The command resolves destinations before moving entries. Directory scans
+exclude files that receive entries from other files. The same-file target
+=::* Archived= moves entries under a heading in their original file. Existing
+target headings are reused. Entries with =:ARCHIVE_TIME:= and their children
+are skipped on later runs. Use =--dry-run= to preview the same selection.
+
 #+begin_src sh
 org archive [OPTIONS] [PATHS...]
 #+end_src
@@ -1558,6 +1577,9 @@ org archive ~/org/projects/
 
 # Archive to a specific file and heading
 org archive --target 'archive.org::* Old Projects' ~/org/projects/
+
+# Archive under a heading in the same file
+org archive --target '::* Archived' tasks.org
 
 # Archive only entries tagged "cleanup"
 org archive --tags cleanup ~/org/

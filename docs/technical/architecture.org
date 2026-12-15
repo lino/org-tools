@@ -111,9 +111,14 @@ Line-based text processing with span-based fixes:
 
 1. Read file into =SourceFile= (indexes line starts for O(log n) lookups)
 2. Run *format rules* → collect =Fix= structs (byte span + replacement)
-3. Deduplicate and apply fixes in a single pass
+3. Discard fixes touching protected blocks, deduplicate and apply fixes in a single pass
 4. Run *lint rules* on formatted result → collect =Diagnostic= structs
 5. Output in requested format
+
+The shared block scanner matches delimiter names case-insensitively and
+protects unclosed blocks through end of file. Both check and format filter
+fixes against the same ranges. Table calculation skips those ranges and
+edits only assigned cells in the original rows.
 
 ** Query & Mutation Strategy
 
@@ -124,6 +129,18 @@ Line-based text processing with span-based fixes:
 3. Apply lint-clean mutations (F005-aligned drawers, F007 column-77 tags,
    deterministic RFC 9562 UUIDv5 + =:ID_SEED:= minting) and emit uniform
    =MutationResult= JSON envelopes with execution =telemetry=
+
+Required file scans propagate traversal and read failures. Dependency
+queries load the entire workspace before applying display filters.
+
+Archive planning resolves destination identities first and accumulates
+shared targets in memory. Same-file moves produce one replacement.
+Archive, calculation, refile, clock and GTD clarification validate original
+snapshots before writing and attempt to restore earlier writes in reverse
+order on failure. Property, tag and single-file state updates also check
+the source snapshot.
+Each replacement is atomic. An interrupted multi-file operation can
+still leave partial results.
 
 * Building Block View
 
@@ -179,7 +196,7 @@ flowchart TD
 | =cache.rs=       | Incremental SQLite WAL + FTS5 workspace index (=.cache/org-cache.db=)          |
 | =roam.rs=        | =org-roam= v2 node, backlink, outgoing link, and graph resolution              |
 | =cookie.rs=      | Heading =[/]= and =[%]= statistic cookie recalculation                         |
-| =archive.rs=     | Archivable DONE subtree extraction and =.org_archive= rendering                |
+| =archive.rs=     | Archivable DONE subtree extraction and =_archive.org= rendering                |
 | =edna.rs=        | =BLOCKER= / =TRIGGER= parsing and =edna/explain.rs= blocked-task paths         |
 | =edna/health.rs= | Dependency-health audit; =health_graph.rs= adds cycles and reciprocal triggers |
 | =edna/batch/=    | Staged dependency batches: =tasks.rs= creates alias-addressed tasks            |

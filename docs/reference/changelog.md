@@ -8,6 +8,21 @@ SPDX-License-Identifier: GPL-3.0-or-later
 All notable changes to `org-tools` are documented in this file.
 Historical releases (`0.1.0` through `0.3.0`) summarize major capabilities at a high level, while releases from `0.4.0` onward record detailed user-visible changes.
 
+## [Unreleased]
+
+### Fixed
+
+- `org archive` now plans all moves before writing. It excludes shared destinations from source scans, combines same-file moves into a single replacement, reuses existing destination headings, and preserves relative subtree levels and literal blocks. Subsequent runs skip subtrees carrying `:ARCHIVE_TIME:`.
+- Archive, calculation, refile, clock and GTD clarification check file snapshots before replacing files and report failures during rollback. Formatting, property, tag and single-file state edits also reject stale snapshots. Rollback preserves the original line endings. Archive cache updates cover destinations as well as sources.
+- `org update calc` now preserves the newline before `#+TBLFM:`, edits only target cells, and ignores formulas inside literal blocks. Headerless tables include the first row. A formula error prevents writes across the entire batch. Numeric identifiers, currency strings, indentation and unrelated cells retain their original spelling.
+- Formatting protects all seven literal block families, including trailing whitespace. Mixed-case delimiters match, unrelated end markers no longer close a block, and unfinished blocks remain protected through the end of the document.
+- Formatting and dependency audits now exit with code 2 for incomplete required inputs. A failed workspace read no longer produces a clean dependency report. Overlapping inputs are deduplicated.
+- `org fmt check --format json` now writes one array across all files, including `[]` for clean checks. With `--fix`, progress goes to stderr and JSON reports the remaining diagnostics. Use `org fmt format` for formatted text on stdin.
+
+### Changed
+
+- Local verification and Linux CI use the same `mise run verify` task with Rust 1.99.0.
+
 ## [0.4.0] — 2026-11-27
 
 ### Added

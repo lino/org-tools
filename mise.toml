@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
 [tools]
-rust = "stable"
+rust = "1.99.0"
 
 [tasks.setup]
 description = "Fetch locked Cargo workspace dependencies deterministically"

@@ -167,14 +167,13 @@ fn ci_and_pre_commit_enforce_all_targets_clippy_and_org_fmt_check() {
     let ci_yml = read_repo_file(".github/workflows/ci.yml");
     assert_no_hardcoded_user_paths(".github/workflows/ci.yml", &ci_yml);
     assert!(
-        ci_yml.contains("cargo clippy --all-targets -- -D warnings"),
-        "ci.yml must run cargo clippy --all-targets -- -D warnings"
+        ci_yml.contains("mise run verify"),
+        "CI must run the same verification task as local builds"
     );
     assert!(
-        ci_yml.contains("fmt check README.org docs/"),
-        "ci.yml must self-dogfood org fmt check README.org docs/"
+        ci_yml.contains("jdx/mise-action@"),
+        "CI must load the repository toolchain"
     );
-
     let pre_commit = read_repo_file(".pre-commit-config.yaml");
     assert_no_hardcoded_user_paths(".pre-commit-config.yaml", &pre_commit);
     assert!(
@@ -269,7 +268,12 @@ fn mise_toml_and_cliff_toml_define_standard_tasks_and_changelog() {
     let mise_raw = read_repo_file("mise.toml");
     assert_no_hardcoded_user_paths("mise.toml", &mise_raw);
     let mise: toml::Table = mise_raw.parse().expect("mise.toml must be valid TOML");
-    assert_eq!(mise["tools"]["rust"].as_str(), Some("stable"));
+    let version = mise["tools"]["rust"]
+        .as_str()
+        .expect("Rust toolchain required");
+    let parts: Vec<_> = version.split('.').collect();
+    assert_eq!(parts.len(), 3);
+    assert!(parts.iter().all(|part| part.parse::<u32>().is_ok()));
 
     let tasks = mise["tasks"].as_table().expect("[tasks] table required");
     for task_name in REQUIRED_MISE_TASKS {

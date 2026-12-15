@@ -19,39 +19,14 @@ env:
 
 jobs:
   validate:
-    name: Lint & format check
+    name: Verify workspace
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          components: clippy, rustfmt
-
+      - uses: jdx/mise-action@v2
       - uses: Swatinem/rust-cache@v2
-
-      - name: Check formatting
-        run: cargo fmt -- --check
-
-      - name: Clippy
-        run: cargo clippy --all-targets -- -D warnings
-
-      - name: Check Org documentation
-        run: cargo run -- fmt check README.org docs/
-
-  test:
-    name: Tests
-    runs-on: ubuntu-latest
-    needs: validate
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: dtolnay/rust-toolchain@stable
-
-      - uses: Swatinem/rust-cache@v2
-
-      - name: Run tests
-        run: cargo test --verbose
+      - name: Run local verification gates
+        run: mise run verify
 
   build:
     name: Build
@@ -60,7 +35,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: jdx/mise-action@v2
 
       - uses: Swatinem/rust-cache@v2
 
@@ -79,7 +54,7 @@ jobs:
   cross-platform:
     name: Build (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
-    needs: test
+    needs: validate
     strategy:
       fail-fast: false
       matrix:
@@ -87,7 +62,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: jdx/mise-action@v2
 
       - uses: Swatinem/rust-cache@v2
 
@@ -95,7 +70,7 @@ jobs:
         run: cargo build --release
 
       - name: Run tests
-        run: cargo test
+        run: mise run test
 
       - name: Run release cache SLO tests
         run: cargo test --release --test cache_tests -- --test-threads=1

@@ -85,7 +85,13 @@ fn assert_matches_published_schema(payload: &Value) {
 fn why_blocked_tool_matches_cli_structured_result() {
     let dir = TempDir::new().unwrap();
     seed(dir.path());
-    let mut client = McpTestClient::spawn_ws(&dir);
+    // MCP preserves the supplied path, so expand Windows short names as the CLI does.
+    let workspace = org_tools_core::files::canonicalize_clean(dir.path()).unwrap();
+    let mut client = McpTestClient::spawn_in(
+        &["mcp", "--workspace", workspace.to_str().unwrap()],
+        None,
+        &[],
+    );
     for (n, locator) in ["id:d1", "id:g1", "ops/deploy.org::*/Deploy"]
         .iter()
         .enumerate()
@@ -98,15 +104,8 @@ fn why_blocked_tool_matches_cli_structured_result() {
         assert!(mcp["telemetry"]["duration_us"].is_u64());
         assert_matches_published_schema(&mcp);
         mcp.as_object_mut().unwrap().remove("telemetry");
-        let cli = cli_payload(dir.path(), locator);
-        // The CLI reports canonical paths while MCP echoes the session's display workspace.
-        let canon = fs::canonicalize(dir.path()).unwrap();
-        let display = dir.path().display().to_string();
-        let mcp_text = mcp
-            .to_string()
-            .replace(&display, &canon.display().to_string());
-        let mcp_norm: Value = serde_json::from_str(&mcp_text).unwrap();
-        assert_eq!(mcp_norm, cli, "CLI/MCP mismatch for {locator}");
+        let cli = cli_payload(&workspace, locator);
+        assert_eq!(mcp, cli, "CLI/MCP mismatch for {locator}");
     }
     client.close_cleanly();
 }

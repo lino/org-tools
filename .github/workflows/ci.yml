@@ -24,6 +24,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: jdx/mise-action@v2
+      - name: Install Rustfmt and Clippy for the pinned toolchain
+        run: rustup component add --toolchain "$(mise current rust)" rustfmt clippy
       - uses: Swatinem/rust-cache@v2
       - name: Run local verification gates
         run: mise run verify

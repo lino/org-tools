@@ -166,13 +166,16 @@ fn org_fmt_check_self_dogfood_readme_and_docs_is_clean() {
 fn ci_and_pre_commit_enforce_all_targets_clippy_and_org_fmt_check() {
     let ci_yml = read_repo_file(".github/workflows/ci.yml");
     assert_no_hardcoded_user_paths(".github/workflows/ci.yml", &ci_yml);
+    let (setup, _) = ci_yml
+        .split_once("mise run verify")
+        .expect("CI must run the same verification task as local builds");
+    let (_, after_mise) = setup
+        .split_once("jdx/mise-action@")
+        .expect("CI must load the repository toolchain before verification");
     assert!(
-        ci_yml.contains("mise run verify"),
-        "CI must run the same verification task as local builds"
-    );
-    assert!(
-        ci_yml.contains("jdx/mise-action@"),
-        "CI must load the repository toolchain"
+        after_mise
+            .contains(r#"rustup component add --toolchain "$(mise current rust)" rustfmt clippy"#),
+        "CI must install Rustfmt and Clippy for the pinned Rust toolchain before verification"
     );
     let pre_commit = read_repo_file(".pre-commit-config.yaml");
     assert_no_hardcoded_user_paths(".pre-commit-config.yaml", &pre_commit);

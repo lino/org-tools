@@ -165,7 +165,11 @@ fn resolve_dir_scope(
         if first.is_dir() {
             first.clone()
         } else {
-            first.parent().unwrap_or(Path::new(".")).to_path_buf()
+            first
+                .parent()
+                .filter(|p| !p.as_os_str().is_empty())
+                .unwrap_or(Path::new("."))
+                .to_path_buf()
         }
     } else {
         PathBuf::from(".")
@@ -202,7 +206,7 @@ pub(crate) fn resolve_fmt_scope(
     files: &[PathBuf],
     scope_args: &ScopeArgs,
     config: &Config,
-) -> ResolvedScope {
+) -> Result<ResolvedScope, i32> {
     let effective_scope = scope_args.id_scope.unwrap_or(config.lint.id_scope);
     let mut scoped_ids = HashSet::new();
     let mut id_locations = HashMap::new();
@@ -235,16 +239,12 @@ pub(crate) fn resolve_fmt_scope(
         }
     }
 
-    let workspace_docs: Vec<OrgDocument> = files
-        .iter()
-        .filter_map(|p| SourceFile::from_path(p).ok())
-        .map(|src| OrgDocument::from_source(&src))
-        .collect();
-
-    ResolvedScope {
+    let workspace_docs =
+        crate::commands::parse_org_files(files).map_err(crate::commands::report_error)?;
+    Ok(ResolvedScope {
         effective_scope,
         scoped_ids,
         id_locations,
         workspace_docs,
-    }
+    })
 }

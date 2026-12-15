@@ -29,30 +29,47 @@ pub fn build_org_walk_builder(root: &Path) -> WalkBuilder {
     }
 }
 
-/// Collects all `.org` files from the given paths, recursing into directories.
-///
-/// Respects `.gitignore` rules via the [`ignore`] crate. Files are returned
-/// sorted by path for deterministic ordering.
+/// Collects optional search roots, reporting inaccessible roots without dropping valid ones.
 pub fn collect_org_files(paths: &[PathBuf]) -> Vec<PathBuf> {
     let mut files = Vec::new();
-
     for path in paths {
-        if path.is_file() {
-            files.push(path.clone());
-        } else if path.is_dir() {
-            for entry in build_org_walk_builder(path).build().flatten() {
-                let p = entry.path();
-                if p.is_file() && p.extension().is_some_and(|ext| ext == "org") {
-                    files.push(p.to_path_buf());
-                }
-            }
-        } else {
-            eprintln!("org: path not found: {}", path.display());
+        if let Err(error) = collect_root(path, &mut files) {
+            eprintln!("org: {error}");
         }
     }
-
     files.sort();
+    files.dedup();
     files
+}
+
+/// Resolves all requested inputs, rejecting missing paths and directory traversal failures.
+pub fn try_collect_org_files(paths: &[PathBuf]) -> Result<Vec<PathBuf>, String> {
+    let mut files = Vec::new();
+    for path in paths {
+        collect_root(path, &mut files)?;
+    }
+    files.sort();
+    let mut seen = std::collections::HashSet::new();
+    files.retain(|file| seen.insert(canonicalize_clean(file).unwrap_or_else(|_| file.clone())));
+    Ok(files)
+}
+
+/// Appends explicit files or recursively discovered Org files under one root.
+fn collect_root(path: &Path, files: &mut Vec<PathBuf>) -> Result<(), String> {
+    if path.is_file() {
+        files.push(path.to_path_buf());
+    } else if path.is_dir() {
+        for entry in build_org_walk_builder(path).build() {
+            let entry = entry.map_err(|e| format!("error scanning {}: {e}", path.display()))?;
+            let file = entry.path();
+            if file.extension().is_some_and(|ext| ext == "org") && file.is_file() {
+                files.push(file.to_path_buf());
+            }
+        }
+    } else {
+        return Err(format!("path not found: {}", path.display()));
+    }
+    Ok(())
 }
 
 /// Strips the Win32 `\\?\` extended-length path prefix when present so `/` and `starts_with` behave normally.
@@ -93,6 +110,18 @@ pub fn join_slash_rel(base: &Path, rel_path: &str) -> PathBuf {
 /// flushes and syncs to disk, preserves existing file permissions where possible,
 /// and atomically renames the temporary file into place.
 pub fn write_file_atomic(path: &Path, content: &str) -> std::io::Result<()> {
+    let normalized;
+    let bytes = if content.contains('\r') {
+        normalized = content.replace("\r\n", "\n").replace('\r', "\n");
+        normalized.as_bytes()
+    } else {
+        content.as_bytes()
+    };
+    write_bytes_atomic(path, bytes)
+}
+
+/// Restores a byte-exact snapshot without applying Org line-ending normalization.
+pub fn write_bytes_atomic(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
     let target = if std::fs::symlink_metadata(path).is_ok_and(|m| m.file_type().is_symlink()) {
         canonicalize_clean(path)?
     } else {
@@ -103,13 +132,6 @@ pub fn write_file_atomic(path: &Path, content: &str) -> std::io::Result<()> {
         std::fs::create_dir_all(parent)?;
     }
 
-    let normalized;
-    let bytes = if content.contains('\r') {
-        normalized = content.replace("\r\n", "\n").replace('\r', "\n");
-        normalized.as_bytes()
-    } else {
-        content.as_bytes()
-    };
     let mut temp = tempfile::NamedTempFile::new_in(parent)?;
     temp.write_all(bytes)?;
     temp.as_file().sync_all()?;

@@ -216,13 +216,14 @@ fn emit_set_state_human(file: &Path, changed: usize, state: &str, dry_run: bool)
 
 /// Writes a single-file state update (when no `:TRIGGER:` fires) and records details.
 fn commit_single_file_state(
-    file: &Path,
+    source: &SourceFile,
     doc: &OrgDocument,
     r: &SetStateResult,
     args: &SetStateArgs,
     modified_paths: &mut HashSet<PathBuf>,
     mutation: &mut MutationResult,
 ) -> bool {
+    let file = source.path.as_path();
     let ws = args.workspace.as_deref();
     let canon =
         org_tools_core::files::canonicalize_clean(file).unwrap_or_else(|_| file.to_path_buf());
@@ -235,9 +236,9 @@ fn commit_single_file_state(
         }
     }
     if !args.dry_run {
+        // Invalidate the old snapshot before a write that can retain its size and timestamp.
         invalidate_warm_workspace_caches(ws, std::slice::from_ref(&canon));
-        if let Err(e) = org_tools_core::files::write_file_atomic(file, &final_content) {
-            let msg = format!("error writing {}: {e}", file.display());
+        if let Err(msg) = super::changes::commit_edit(source, &final_content) {
             eprintln!("org: {msg}");
             mutation.errors.push(msg);
             return false;
@@ -253,20 +254,21 @@ fn commit_single_file_state(
 
 /// Commits either a `:TRIGGER:` cascade or a single-file write for `r`.
 fn commit_state_change(
-    file: &Path,
+    source: &SourceFile,
     doc: &OrgDocument,
     r: SetStateResult,
     args: &SetStateArgs,
     modified_paths: &mut HashSet<PathBuf>,
     mutation: &mut MutationResult,
 ) -> bool {
+    let file = source.path.as_path();
     let ws = args.workspace.as_deref();
     let has_triggers = r
         .newly_done_indices
         .iter()
         .any(|&idx| doc.property(idx, "TRIGGER").is_some());
     if !has_triggers {
-        return commit_single_file_state(file, doc, &r, args, modified_paths, mutation);
+        return commit_single_file_state(source, doc, &r, args, modified_paths, mutation);
     }
     match run_file_trigger_cascade(file, doc, &r, ws, !args.no_closed, args.dry_run) {
         Ok((paths, cascade)) => {
@@ -338,7 +340,7 @@ fn process_set_state_file(
         return;
     };
     let changed = r.changed;
-    if commit_state_change(file, &doc, r, args, modified_paths, mutation)
+    if commit_state_change(&source, &doc, r, args, modified_paths, mutation)
         && args.format == MutationOutputFormat::Human
     {
         emit_set_state_human(file, changed, &args.state, args.dry_run);

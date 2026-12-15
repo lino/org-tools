@@ -7,9 +7,10 @@ use std::path::{Path, PathBuf};
 use std::time::Instant;
 
 use org_tools_core::document::OrgDocument;
-use org_tools_core::files::{collect_org_files, write_file_atomic};
+use org_tools_core::files::write_file_atomic;
 use org_tools_core::source::SourceFile;
 
+use super::changes::{commit_changes, StagedChange};
 use super::{output_mutation, MutationDetail, MutationOutputFormat, MutationResult};
 use crate::{EXIT_ERROR, EXIT_OK, EXIT_REQUIRES_EMACS};
 
@@ -106,11 +107,10 @@ pub(crate) fn run_add_cookie(
     format: MutationOutputFormat,
 ) -> i32 {
     let started = Instant::now();
-    let files = collect_org_files(&paths);
-    if files.is_empty() {
-        eprintln!("org: no .org files found");
-        return EXIT_ERROR;
-    }
+    let files = match super::input_files(&paths) {
+        Ok(files) => files,
+        Err(code) => return code,
+    };
 
     let mut mutation = MutationResult::new("add-cookie", dry_run);
     for file in &files {
@@ -129,76 +129,80 @@ pub(crate) fn run_add_cookie(
     EXIT_OK
 }
 
-/// Evaluates `#+TBLFM:` formulas in a single file and returns whether Emacs was required.
-fn process_calc_file(file: &Path, dry_run: bool, mutation: &mut MutationResult) -> bool {
-    let source = match SourceFile::from_path(file) {
-        Ok(s) => s,
-        Err(e) => {
-            mutation.errors.push(format!("{}: {e}", file.display()));
+/// Evaluates one document without publishing any changes until the whole batch succeeds.
+fn plan_calc_file(
+    file: &Path,
+    mutation: &mut MutationResult,
+    changes: &mut Vec<StagedChange>,
+) -> bool {
+    let original = match std::fs::read_to_string(file) {
+        Ok(text) => text,
+        Err(error) => {
+            mutation.errors.push(format!("{}: {error}", file.display()));
             return false;
         }
     };
+    let source = SourceFile::new(file, original.clone());
     let doc = OrgDocument::from_source(&source);
     let result = org_tools_core::tblfm::calc_file(&source.content, &doc.table_constants);
-
-    let mut has_emacs_error = false;
-    for err in &result.errors {
-        if matches!(err, org_tools_core::tblfm::TblfmError::RequiresEmacs(_)) {
-            has_emacs_error = true;
-        }
-        mutation.errors.push(format!("{}: {err}", file.display()));
+    for error in &result.errors {
+        mutation.errors.push(format!("{}: {error}", file.display()));
     }
-
-    if result.cells_updated > 0 {
-        let first_table_line = source
+    if result.content != source.content {
+        let line = source
             .content
             .lines()
-            .position(|l| l.trim_start().starts_with('|'))
+            .zip(result.content.lines())
+            .position(|(before, after)| before != after)
             .map_or(1, |idx| idx + 1);
-        mutation.files_modified += 1;
         mutation.entries_affected += result.cells_updated;
         mutation.details.push(MutationDetail {
             file: file.display().to_string(),
-            line: first_table_line,
+            line,
             action: format!("update {} cells", result.cells_updated),
             detail: None,
         });
-
-        if !dry_run {
-            if let Err(e) = write_file_atomic(file, &result.content) {
-                mutation
-                    .errors
-                    .push(format!("{}: write error: {e}", file.display()));
-            }
-        }
+        changes.push(StagedChange {
+            path: file.to_path_buf(),
+            original: Some(original),
+            content: result.content,
+        });
     }
-    has_emacs_error
+    result.requires_emacs
 }
 
-/// Runs `org update calc`.
+/// Runs table calculations, withholding all writes when any input or formula fails.
 pub(crate) fn run_calc(paths: Vec<PathBuf>, dry_run: bool, format: MutationOutputFormat) -> i32 {
     let started = Instant::now();
-    let files = collect_org_files(&paths);
-    if files.is_empty() {
-        eprintln!("org: no .org files found");
-        return EXIT_ERROR;
-    }
-
+    let files = match super::input_files(&paths) {
+        Ok(files) => files,
+        Err(code) => return code,
+    };
     let mut mutation = MutationResult::new("calc", dry_run);
-    let mut has_emacs_error = false;
+    let mut changes = Vec::new();
+    let mut requires_emacs = false;
     for file in &files {
-        if process_calc_file(file, dry_run, &mut mutation) {
-            has_emacs_error = true;
+        requires_emacs |= plan_calc_file(file, &mut mutation, &mut changes);
+    }
+    if mutation.errors.is_empty() && !dry_run {
+        match commit_changes(&changes) {
+            Ok(paths) => super::update::invalidate_warm_workspace_caches(None, &paths),
+            Err(error) => mutation.errors.push(error),
         }
     }
+    let code = if mutation.errors.is_empty() {
+        mutation.files_modified = changes.len();
+        EXIT_OK
+    } else {
+        mutation.details.clear();
+        mutation.entries_affected = 0;
+        if requires_emacs {
+            EXIT_REQUIRES_EMACS
+        } else {
+            EXIT_ERROR
+        }
+    };
     mutation.finish(started, files.len());
     output_mutation(&mutation, format);
-
-    if has_emacs_error {
-        return EXIT_REQUIRES_EMACS;
-    }
-    if !mutation.errors.is_empty() {
-        return EXIT_ERROR;
-    }
-    EXIT_OK
+    code
 }

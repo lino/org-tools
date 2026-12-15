@@ -14,7 +14,7 @@ use org_tools_core::cache::WorkspaceCache;
 use org_tools_core::config::Config;
 use org_tools_core::document::OrgDocument;
 use org_tools_core::export_md::normalize_workspace_path;
-use org_tools_core::files::{collect_org_files, write_file_atomic};
+use org_tools_core::files::{try_collect_org_files, write_file_atomic};
 use org_tools_core::rules::timestamp::is_valid_date;
 use org_tools_core::source::SourceFile;
 
@@ -203,12 +203,7 @@ fn load_agenda_workspace(
     paths: &[PathBuf],
     allow_empty_files: bool,
 ) -> Result<(Vec<SourceFile>, Vec<OrgDocument>), String> {
-    for path in paths {
-        if !path.exists() {
-            return Err(format!("path not found: {}", path.display()));
-        }
-    }
-    let files = collect_org_files(paths);
+    let files = try_collect_org_files(paths)?;
     if files.is_empty() && !allow_empty_files {
         return Err("no .org files found".to_string());
     }

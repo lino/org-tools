@@ -12,7 +12,7 @@ use org_tools_core::cache::{
     load_cached_fts_candidate_docs, load_docs_with_bodies, RoamWorkspace, WorkspaceCache,
 };
 use org_tools_core::document::OrgDocument;
-use org_tools_core::files::collect_org_files;
+use org_tools_core::files::try_collect_org_files;
 use org_tools_core::locator::OrgLocator;
 use org_tools_core::roam::{RoamBacklink, RoamNode};
 
@@ -195,10 +195,10 @@ fn eval_direct_search_entries(
     display_ws: &Path,
     pred: &query::parser::Predicate,
     limit: Option<usize>,
-) -> Vec<Value> {
-    let files = collect_org_files(&[display_ws.to_path_buf()]);
+) -> Result<Vec<Value>, String> {
+    let files = try_collect_org_files(&[display_ws.to_path_buf()])?;
     if files.is_empty() {
-        return Vec::new();
+        return Ok(Vec::new());
     }
     if pred.uses_body() {
         let loaded = load_docs_with_bodies(&files);
@@ -218,12 +218,12 @@ fn eval_direct_search_entries(
             })
             .collect();
         let rendered = query::output::render_json(&matches, &doc_refs);
-        return serde_json::from_str(&rendered).unwrap_or_default();
+        return Ok(serde_json::from_str(&rendered).unwrap_or_default());
     }
-    let docs = parse_org_files(&files);
+    let docs = parse_org_files(&files)?;
     let doc_refs: Vec<&OrgDocument> = docs.iter().collect();
     let matches = collect_predicate_matches(pred, &docs, &doc_refs, date::current_date(), limit);
-    serde_json::from_str(&query::output::render_json(&matches, &doc_refs)).unwrap_or_default()
+    Ok(serde_json::from_str(&query::output::render_json(&matches, &doc_refs)).unwrap_or_default())
 }
 
 /// Executes `org_roam_search` using `parse_query` with automatic `Predicate::Body` fallback.
@@ -250,8 +250,9 @@ pub(super) fn exec_roam_search(
                 .map_err(|e| (e, session.empty_telemetry(started)))?,
             None => None,
         };
-        let entries =
-            fts_attempt.unwrap_or_else(|| eval_direct_search_entries(&display_ws, &pred, limit));
+        let entries = fts_attempt
+            .map_or_else(|| eval_direct_search_entries(&display_ws, &pred, limit), Ok)
+            .map_err(|e| (e, session.empty_telemetry(started)))?;
         tel.duration_us = started.elapsed().as_micros() as u64;
         Ok(json!({ "entries": entries, "count": entries.len(), "telemetry": tel }))
     })())
@@ -272,7 +273,8 @@ pub(super) fn exec_query_blocked(
         let mut tel = session
             .sync_telemetry(&norm_ws, is_default, started)
             .map_err(|e| (e, session.empty_telemetry(started)))?;
-        let docs = parse_org_files(&collect_org_files(&[display_ws]));
+        let docs = crate::query::why_blocked::load_workspace_docs(&display_ws)
+            .map_err(|e| (e, session.empty_telemetry(started)))?;
         let doc_refs: Vec<&OrgDocument> = docs.iter().collect();
         let matches = collect_predicate_matches(
             &query::parser::Predicate::Blocked,

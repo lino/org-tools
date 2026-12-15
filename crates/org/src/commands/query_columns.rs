@@ -18,7 +18,6 @@ use org_tools_core::locator::{
 };
 use org_tools_core::source::SourceFile;
 
-use super::parse_org_files;
 use crate::{EXIT_ERROR, EXIT_ISSUES, EXIT_OK};
 
 /// Output formats supported by `org query columns`.
@@ -82,15 +81,7 @@ fn build_workspace_view(
     paths: &[PathBuf],
     columns_override: Option<&str>,
 ) -> Result<ColumnView, i32> {
-    let files = collect_org_files(paths);
-    if files.is_empty() {
-        eprintln!("org: no .org files found");
-        return Err(EXIT_ERROR);
-    }
-    let docs = parse_org_files(&files);
-    if docs.is_empty() {
-        return Err(EXIT_ERROR);
-    }
+    let docs = super::load_docs(paths)?;
     let effective_spec = select_workspace_format(&docs, columns_override);
     let columns = parse_columns_format(&effective_spec);
     let mut rows = Vec::new();

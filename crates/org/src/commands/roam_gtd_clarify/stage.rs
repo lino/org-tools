@@ -20,6 +20,7 @@ use org_tools_core::refile::{
 };
 use org_tools_core::source::SourceFile;
 
+use crate::commands::changes::StagedChange;
 use crate::commands::refile::sync_refile_agenda_tags;
 use crate::commands::roam::{open_roam_backend, RoamScopeArgs};
 
@@ -35,16 +36,6 @@ pub(super) struct Stage {
     originals: BTreeMap<PathBuf, String>,
     /// Staged replacement contents keyed by canonical path.
     buffers: BTreeMap<PathBuf, String>,
-}
-
-/// One staged file whose content differs from disk.
-pub(super) struct StagedChange {
-    /// Canonical file path.
-    pub(super) path: PathBuf,
-    /// Staged replacement content.
-    pub(super) content: String,
-    /// Original on-disk content.
-    pub(super) original: String,
 }
 
 impl Stage {
@@ -110,7 +101,7 @@ impl Stage {
                 (original != content).then(|| StagedChange {
                     path: path.clone(),
                     content: content.clone(),
-                    original: original.clone(),
+                    original: Some(original.clone()),
                 })
             })
             .collect()

@@ -11,7 +11,7 @@ use clap::{Args, ValueHint};
 
 use org_tools_core::config::Config;
 use org_tools_core::document::OrgDocument;
-use org_tools_core::files::{collect_org_files, write_file_atomic};
+use org_tools_core::files::collect_org_files;
 use org_tools_core::gtd_roam::maybe_sync_agenda_filetag_for_mutation;
 pub(crate) use org_tools_core::gtd_roam::{
     is_plain_org_path_target, is_same_org_file, parse_flexible_locator,
@@ -183,21 +183,21 @@ fn resolve_refile_destination(
     Err(format!("entry not found: {}", to_raw.trim()))
 }
 
-/// Computes the [`RefileOutcome`] and affected file list for `(source_file, source_idx)` -> `(dest_file, dest)`.
+/// Computes the [`RefileOutcome`] and original snapshots for `(source_file, source_idx)` -> `(dest_file, dest)`.
 pub(crate) fn execute_refile_pass(
     source_file: &Path,
     source_idx: usize,
     dest_file: &Path,
     dest: RefileDestination,
     opts: RefileOptions,
-) -> Result<(RefileOutcome, Vec<PathBuf>), String> {
+) -> Result<(RefileOutcome, Vec<SourceFile>), String> {
     let src_sf = SourceFile::from_path(source_file)
         .map_err(|e| format!("error reading {}: {e}", source_file.display()))?;
     let src_doc = OrgDocument::from_source(&src_sf);
 
     if is_same_org_file(source_file, dest_file) {
         let outcome = refile_same_file(&src_sf, &src_doc, source_idx, dest, opts)?;
-        Ok((outcome, vec![source_file.to_path_buf()]))
+        Ok((outcome, vec![src_sf]))
     } else {
         let dest_sf = SourceFile::from_path(dest_file)
             .map_err(|e| format!("error reading {}: {e}", dest_file.display()))?;
@@ -205,26 +205,25 @@ pub(crate) fn execute_refile_pass(
         let outcome = refile_cross_file(
             &src_sf, &src_doc, source_idx, &dest_sf, &dest_doc, dest, opts,
         )?;
-        Ok((
-            outcome,
-            vec![source_file.to_path_buf(), dest_file.to_path_buf()],
-        ))
+        Ok((outcome, vec![src_sf, dest_sf]))
     }
 }
 
-/// Atomically writes the updated destination and source contents to disk.
+/// Commits a single replacement or a destination-first move against its original snapshots.
 pub(crate) fn commit_refile_writes(
-    source_file: &Path,
-    dest_file: &Path,
+    originals: &[SourceFile],
     outcome: &RefileOutcome,
 ) -> Result<(), String> {
-    write_file_atomic(dest_file, &outcome.dest_content)
-        .map_err(|e| format!("error writing {}: {e}", dest_file.display()))?;
-    if !outcome.same_file {
-        write_file_atomic(source_file, &outcome.source_content)
-            .map_err(|e| format!("error writing {}: {e}", source_file.display()))?;
-    }
-    Ok(())
+    use super::changes::{commit_changes, StagedChange};
+    let changes = match originals {
+        [same] => vec![StagedChange::from_source(same, &outcome.dest_content)?],
+        [source, dest] => vec![
+            StagedChange::from_source(dest, &outcome.dest_content)?,
+            StagedChange::from_source(source, &outcome.source_content)?,
+        ],
+        _ => return Err("invalid refile snapshot count".to_owned()),
+    };
+    commit_changes(&changes).map(|_| ())
 }
 
 /// Applies automatic `:agenda:` filetag upkeep to `outcome`'s destination and source buffers.
@@ -306,7 +305,7 @@ pub(crate) fn run_refile(args: RefileArgs, no_cache: bool) -> i32 {
         as_root: args.as_root,
         tag_column: resolve_tag_column(None),
     };
-    let Ok((mut outcome, modified_files)) = execute_refile_pass(
+    let Ok((mut outcome, originals)) = execute_refile_pass(
         &source_res.file,
         source_res.entry_index,
         &dest_file,
@@ -316,6 +315,7 @@ pub(crate) fn run_refile(args: RefileArgs, no_cache: bool) -> i32 {
     .map_err(|m| eprintln!("org: {m}")) else {
         return EXIT_ERROR;
     };
+    let modified_files: Vec<_> = originals.iter().map(|file| file.path.clone()).collect();
     if !args.no_agenda_sync {
         sync_refile_agenda_tags(
             &source_res.file,
@@ -325,7 +325,7 @@ pub(crate) fn run_refile(args: RefileArgs, no_cache: bool) -> i32 {
         );
     }
     if !args.dry_run {
-        if let Err(msg) = commit_refile_writes(&source_res.file, &dest_file, &outcome) {
+        if let Err(msg) = commit_refile_writes(&originals, &outcome) {
             eprintln!("org: {msg}");
             return EXIT_ERROR;
         }
@@ -348,6 +348,40 @@ pub(crate) fn run_refile(args: RefileArgs, no_cache: bool) -> i32 {
     mutation.finish(started, modified_files.len());
     output_mutation(&mutation, args.format);
     EXIT_OK
+}
+
+// endregion
+
+// region Unit Tests
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Rejects a stale source before moving its old subtree into another document.
+    #[test]
+    fn refile_rejects_stale_source() {
+        let dir = tempfile::tempdir().unwrap();
+        let source = dir.path().join("a.org");
+        let target = dir.path().join("b.org");
+        std::fs::write(&source, "* Move\n").unwrap();
+        std::fs::write(&target, "* History\n").unwrap();
+        let (outcome, originals) = execute_refile_pass(
+            &source,
+            0,
+            &target,
+            RefileDestination::FileRoot,
+            RefileOptions::default(),
+        )
+        .unwrap();
+        std::fs::write(&source, "* Edited elsewhere\n").unwrap();
+        assert!(commit_refile_writes(&originals, &outcome).is_err());
+        assert_eq!(
+            std::fs::read_to_string(source).unwrap(),
+            "* Edited elsewhere\n"
+        );
+        assert_eq!(std::fs::read_to_string(target).unwrap(), "* History\n");
+    }
 }
 
 // endregion

@@ -5,6 +5,7 @@
 
 pub(crate) mod archive;
 pub(crate) mod cache;
+pub(crate) mod changes;
 pub(crate) mod clock;
 pub(crate) mod complete;
 pub(crate) mod export;
@@ -39,7 +40,7 @@ use std::time::Instant;
 use clap::ValueEnum;
 
 use org_tools_core::document::OrgDocument;
-use org_tools_core::files::collect_org_files;
+use org_tools_core::files::try_collect_org_files;
 use org_tools_core::source::SourceFile;
 
 /// Output format for mutation commands (`update`, `archive`).
@@ -173,27 +174,36 @@ pub(crate) fn output_mutation(result: &MutationResult, format: MutationOutputFor
     }
 }
 
-/// Loads all [`OrgDocument`] trees discovered under `paths`, logging read errors to stderr.
-#[allow(dead_code)]
-pub(crate) fn load_docs(paths: &[PathBuf]) -> Vec<OrgDocument> {
-    let files = collect_org_files(paths);
-    if files.is_empty() {
-        eprintln!("org: no .org files found");
-        return Vec::new();
-    }
-    parse_org_files(&files)
+/// Reports an operational failure consistently across CLI commands.
+pub(crate) fn report_error(message: String) -> i32 {
+    eprintln!("org: {message}");
+    crate::EXIT_ERROR
 }
 
-/// Parses an already-collected slice of `.org` file paths into [`OrgDocument`] values.
-pub(crate) fn parse_org_files(files: &[PathBuf]) -> Vec<OrgDocument> {
-    let mut docs = Vec::with_capacity(files.len());
-    for file in files {
-        match SourceFile::from_path(file) {
-            Ok(source) => docs.push(OrgDocument::from_source(&source)),
-            Err(e) => eprintln!("org: error reading {}: {}", file.display(), e),
-        }
+/// Resolves a nonempty set of required input files before processing any of them.
+pub(crate) fn input_files(paths: &[PathBuf]) -> Result<Vec<PathBuf>, i32> {
+    let files = try_collect_org_files(paths).map_err(report_error)?;
+    if files.is_empty() {
+        return Err(report_error("no .org files found".to_owned()));
     }
-    docs
+    Ok(files)
+}
+
+/// Loads a complete set of requested documents or returns an operational exit code.
+pub(crate) fn load_docs(paths: &[PathBuf]) -> Result<Vec<OrgDocument>, i32> {
+    parse_org_files(&input_files(paths)?).map_err(report_error)
+}
+
+/// Parses all required Org documents, naming any unreadable file.
+pub(crate) fn parse_org_files(files: &[PathBuf]) -> Result<Vec<OrgDocument>, String> {
+    files
+        .iter()
+        .map(|file| {
+            SourceFile::from_path(file)
+                .map(|source| OrgDocument::from_source(&source))
+                .map_err(|error| format!("error reading {}: {error}", file.display()))
+        })
+        .collect()
 }
 
 /// Reads Org-mode text from standard input into an in-memory `<stdin>` [`SourceFile`].

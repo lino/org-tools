@@ -7,8 +7,9 @@ use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use std::time::Instant;
 
+use crate::commands::changes::{commit_changes, StagedChange};
 use org_tools_core::document::{OrgDocument, OrgEntry};
-use org_tools_core::files::{canonicalize_clean, write_file_atomic};
+use org_tools_core::files::canonicalize_clean;
 use org_tools_core::locator::{resolve_in_document, OrgLocator};
 use org_tools_core::logbook::now_timestamp;
 use org_tools_core::planning::{date_to_days, day_of_week_abbrev};
@@ -77,7 +78,7 @@ pub(crate) struct ClockMutationResult {
 type ActiveClockSlot = (usize, usize, usize);
 
 /// Loaded workspace document tuple `(file_path, source_file, parsed_document)`.
-type WorkspaceDoc = (PathBuf, SourceFile, OrgDocument);
+type WorkspaceDoc = (PathBuf, SourceFile, OrgDocument, String);
 
 /// Constructs a [`ClockMutationDetail`] for `(path, entry)`.
 fn make_detail(
@@ -212,8 +213,9 @@ fn load_docs_and_slots(
 ) -> Result<(Vec<WorkspaceDoc>, Vec<ActiveClockSlot>), String> {
     let (mut docs, mut slots) = (Vec::with_capacity(files.len()), Vec::new());
     for (di, file) in files.iter().enumerate() {
-        let src = SourceFile::from_path(file)
+        let original = std::fs::read_to_string(file)
             .map_err(|e| format!("error reading {}: {e}", file.display()))?;
+        let src = SourceFile::new(file, original.clone());
         let doc = OrgDocument::from_source(&src);
         for (ei, entry) in doc.entries.iter().enumerate() {
             for (ci, c) in entry.clocks.iter().enumerate() {
@@ -222,7 +224,7 @@ fn load_docs_and_slots(
                 }
             }
         }
-        docs.push((file.clone(), src, doc));
+        docs.push((file.clone(), src, doc, original));
     }
     Ok((docs, slots))
 }
@@ -235,7 +237,7 @@ fn resolve_target_in_docs(
 ) -> Result<(usize, usize), String> {
     let want = locator_file_path(locator)
         .map(|p| (p, canonicalize_clean(p).unwrap_or_else(|_| p.to_path_buf())));
-    for (di, (path, _, doc)) in docs.iter().enumerate() {
+    for (di, (path, _, doc, _)) in docs.iter().enumerate() {
         if let Some((raw_p, ref wc)) = want {
             let dc = canonicalize_clean(path).unwrap_or_else(|_| path.clone());
             if &dc != wc && !path.ends_with(raw_p) {
@@ -262,15 +264,22 @@ fn finalize_clock_mutation(
 ) -> Result<(ClockMutationResult, Vec<PathBuf>), String> {
     let mut indices: Vec<usize> = dirty.iter().copied().collect();
     indices.sort_unstable();
-    let mut modified = Vec::with_capacity(indices.len());
-    for idx in indices {
-        let (path, src, _) = &docs[idx];
-        if !dry_run {
-            write_file_atomic(path, &src.content)
-                .map_err(|e| format!("error writing {}: {e}", path.display()))?;
-        }
-        modified.push(canonicalize_clean(path).unwrap_or_else(|_| path.clone()));
-    }
+    let changes: Vec<_> = indices
+        .into_iter()
+        .map(|idx| {
+            let (path, src, _, original) = &docs[idx];
+            StagedChange {
+                path: canonicalize_clean(path).unwrap_or_else(|_| path.clone()),
+                original: Some(original.clone()),
+                content: src.content.clone(),
+            }
+        })
+        .collect();
+    let modified = if dry_run {
+        changes.into_iter().map(|change| change.path).collect()
+    } else {
+        commit_changes(&changes)?
+    };
     let scanned = docs.len();
     let res = ClockMutationResult {
         command: name.to_string(),
@@ -303,7 +312,7 @@ fn apply_slot_close(
     end_ts: &OrgTimestamp,
     action: &str,
 ) -> Result<(ClockMutationDetail, i64), String> {
-    let (path, src, doc) = &mut docs[di];
+    let (path, src, doc, _) = &mut docs[di];
     let (entry, clock) = (&doc.entries[ei], &doc.entries[ei].clocks[ci]);
     let mins = compute_elapsed_minutes(&clock.start, end_ts)?;
     let (h, m) = (mins / 60, mins % 60);
@@ -353,7 +362,7 @@ pub(crate) fn execute_clock_in_on_files(
         dirty.insert(slot.0);
         details.push(det);
     }
-    let (path, src, doc) = &mut docs[td];
+    let (path, src, doc, _) = &mut docs[td];
     let entry = &doc.entries[te];
     let updated = insert_clock_in_source(&src.content, entry, &at_ts);
     details.push(make_detail(
@@ -413,7 +422,7 @@ pub(crate) fn terminate_active_clock(
         let (det, m) = apply_slot_close(&mut docs, (di, ei, ci), end, "clock-out")?;
         ("clock out", det, Some(m))
     } else {
-        let (path, src, doc) = &mut docs[di];
+        let (path, src, doc, _) = &mut docs[di];
         let (entry, clock) = (&doc.entries[ei], &doc.entries[ei].clocks[ci]);
         let mut ls: Vec<&str> = src.content.split('\n').collect();
         let idx = clock.line - 1;

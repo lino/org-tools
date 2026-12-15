@@ -11,8 +11,11 @@
 
 use std::path::{Path, PathBuf};
 
+mod placement;
+
 use crate::document::OrgDocument;
 use crate::source::SourceFile;
+pub use placement::{insert_archive, target_section};
 
 /// Parsed archive target from `#+ARCHIVE:` or `--target`.
 #[derive(Debug, Clone)]
@@ -36,6 +39,7 @@ pub struct ArchiveEntry {
     pub outline_path: String,
     /// Line range in source (start_line, end_line) for removal.
     pub start_line: usize,
+    /// First line outside the subtree, counting from one.
     pub end_line: usize,
 }
 
@@ -90,7 +94,7 @@ pub fn parse_archive_target(target: &str, source_path: &Path) -> ArchiveTarget {
     }
 }
 
-/// Find done entries and prepare them for archiving.
+/// Selects completed subtrees once, excluding entries already moved into an archive.
 pub fn find_archivable_entries(
     source: &SourceFile,
     doc: &OrgDocument,
@@ -98,27 +102,26 @@ pub fn find_archivable_entries(
 ) -> Vec<ArchiveEntry> {
     let lines: Vec<&str> = source.content.split('\n').collect();
     let mut entries = Vec::new();
-    let mut skip_children_of: Option<usize> = None;
-
+    let mut skip_until = 0;
     for (idx, entry) in doc.entries.iter().enumerate() {
-        // Skip children of already-archived entries (they move with the parent).
-        if let Some(parent) = skip_children_of {
-            if is_descendant(doc, idx, parent) {
-                continue;
-            }
-            skip_children_of = None;
-        }
-
-        // Only archive done entries.
-        let is_done = entry
-            .keyword
-            .as_ref()
-            .is_some_and(|kw| doc.todo_keywords.is_done(kw));
-        if !is_done {
+        if entry.heading_line < skip_until {
             continue;
         }
-
-        // Tag filter.
+        if entry
+            .properties
+            .keys()
+            .any(|key| key.eq_ignore_ascii_case("ARCHIVE_TIME"))
+        {
+            skip_until = entry.subtree_end_line;
+            continue;
+        }
+        if !entry
+            .keyword
+            .as_ref()
+            .is_some_and(|kw| doc.todo_keywords.is_done(kw))
+        {
+            continue;
+        }
         if !filter_tags.is_empty() {
             let inherited = doc.inherited_tags(idx);
             if !filter_tags
@@ -128,76 +131,46 @@ pub fn find_archivable_entries(
                 continue;
             }
         }
-
-        // Extract the full subtree content.
-        let start_line = entry.heading_line - 1; // 0-based
-        let end_line = entry.subtree_end_line - 1; // 0-based, exclusive
         let outline_path = doc.outline_path(idx).join("/");
-
-        // Add archive metadata as properties.
-        let now = crate::state::now_timestamp();
-        let mut archived_content = String::new();
-
-        // Re-emit the heading at level 1 (flattened for archive).
-        let heading_line = lines[start_line];
-        archived_content.push_str(heading_line);
-        archived_content.push('\n');
-
-        let mut body_start = start_line + 1;
-
-        // Copy planning line if present.
-        if body_start < end_line && is_planning(lines[body_start]) {
-            archived_content.push_str(lines[body_start]);
-            archived_content.push('\n');
-            body_start += 1;
-        }
-
-        let has_drawer = body_start < end_line
-            && lines[body_start]
-                .trim()
-                .eq_ignore_ascii_case(":PROPERTIES:");
-
-        if has_drawer {
-            // Insert archive properties into existing drawer.
-            archived_content.push_str(lines[body_start].trim_end()); // :PROPERTIES:
-            archived_content.push('\n');
-            archived_content.push_str(&format!(":ARCHIVE_TIME: {now}\n"));
-            archived_content.push_str(&format!(":ARCHIVE_FILE: {}\n", doc.file.display()));
-            archived_content.push_str(&format!(":ARCHIVE_OLPATH: {outline_path}\n"));
-            body_start += 1;
-            // Copy rest of drawer, children, and body.
-            for line in &lines[body_start..end_line] {
-                archived_content.push_str(line);
-                archived_content.push('\n');
-            }
-        } else {
-            // Create new property drawer with archive metadata.
-            archived_content.push_str(":PROPERTIES:\n");
-            archived_content.push_str(&format!(":ARCHIVE_TIME: {now}\n"));
-            archived_content.push_str(&format!(":ARCHIVE_FILE: {}\n", doc.file.display()));
-            archived_content.push_str(&format!(":ARCHIVE_OLPATH: {outline_path}\n"));
-            archived_content.push_str(":END:\n");
-            // Copy body content and children.
-            for line in &lines[body_start..end_line] {
-                archived_content.push_str(line);
-                archived_content.push('\n');
-            }
-        }
-
+        let subtree = &lines[entry.heading_line - 1..entry.subtree_end_line - 1];
         entries.push(ArchiveEntry {
             title: entry.title.clone(),
-            content: archived_content,
+            content: with_metadata(subtree, &doc.file, &outline_path),
             source_file: doc.file.display().to_string(),
             outline_path,
             start_line: entry.heading_line,
             end_line: entry.subtree_end_line,
         });
-
-        // Skip children of this entry.
-        skip_children_of = Some(idx);
+        skip_until = entry.subtree_end_line;
     }
-
     entries
+}
+
+/// Adds metadata after any planning line, reusing an existing property drawer.
+fn with_metadata(lines: &[&str], file: &Path, outline: &str) -> String {
+    let mut start = 1 + usize::from(lines.get(1).is_some_and(|line| is_planning(line)));
+    let drawer = lines
+        .get(start)
+        .is_some_and(|line| line.trim().eq_ignore_ascii_case(":PROPERTIES:"));
+    start += usize::from(drawer);
+    let mut text = lines[..start].join("\n");
+    text.push('\n');
+    if !drawer {
+        text.push_str(":PROPERTIES:\n");
+    }
+    let now = crate::state::now_timestamp();
+    text.push_str(&format!(
+        ":ARCHIVE_TIME: {now}\n:ARCHIVE_FILE: {}\n:ARCHIVE_OLPATH: {outline}\n",
+        file.display()
+    ));
+    if !drawer {
+        text.push_str(":END:\n");
+    }
+    for line in &lines[start..] {
+        text.push_str(line);
+        text.push('\n');
+    }
+    text
 }
 
 /// Build the archive result: remove entries from source, build archive content.
@@ -220,18 +193,15 @@ pub fn build_archive(
         let end = entry.end_line - 1; // 0-based, exclusive
         source_lines.drain(start..end);
     }
-    let source_content = source_lines.join("\n");
+    let mut source_content = source_lines.join("\n");
+    if !source_content.is_empty()
+        && source.content.ends_with('\n')
+        && !source_content.ends_with('\n')
+    {
+        source_content.push('\n');
+    }
 
-    // Build archive content.
-    let mut archive_content = String::new();
-    if let Some(heading) = &target.heading {
-        archive_content.push_str(heading);
-        archive_content.push('\n');
-    }
-    for entry in archive_entries {
-        archive_content.push('\n');
-        archive_content.push_str(&entry.content);
-    }
+    let archive_content = placement::render_entries(archive_entries, target);
 
     let archive_path = target.file.clone().unwrap_or_else(|| doc.file.clone());
 
@@ -243,17 +213,7 @@ pub fn build_archive(
     })
 }
 
-fn is_descendant(doc: &OrgDocument, idx: usize, ancestor: usize) -> bool {
-    let mut current = doc.entries[idx].parent;
-    while let Some(p) = current {
-        if p == ancestor {
-            return true;
-        }
-        current = doc.entries[p].parent;
-    }
-    false
-}
-
+/// Recognizes the planning line immediately after a heading.
 fn is_planning(line: &str) -> bool {
     let trimmed = line.trim();
     trimmed.starts_with("SCHEDULED:")
@@ -344,5 +304,14 @@ mod tests {
         assert!(!result.source_content.contains("* DONE Remove"));
         assert!(result.archive_content.contains("* DONE Remove"));
         assert_eq!(result.archived, 1);
+    }
+
+    /// Ensures a previously archived parent and its descendants are skipped on a second pass.
+    #[test]
+    fn already_archived_subtrees_are_inert() {
+        let (source, doc) = make_doc(
+            "* DONE Archived\n:PROPERTIES:\n:ARCHIVE_TIME: yesterday\n:END:\n** DONE Child\n",
+        );
+        assert!(find_archivable_entries(&source, &doc, &[]).is_empty());
     }
 }

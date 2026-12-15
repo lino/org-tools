@@ -12,7 +12,7 @@ use org_tools_core::document::OrgDocument;
 use org_tools_core::export_md::{
     discover_workspace_root, export_document_to_markdown, normalize_workspace_path,
 };
-use org_tools_core::files::collect_org_files;
+use org_tools_core::files::try_collect_org_files;
 use org_tools_core::include::expand_includes;
 use org_tools_core::source::SourceFile;
 
@@ -111,14 +111,12 @@ fn execute_calendar_export(
     tags: &[String],
     jscal_mode: bool,
 ) -> i32 {
-    let files = collect_org_files(paths);
-    if files.is_empty() {
-        eprintln!("org: no .org files found");
-        return EXIT_ERROR;
-    }
     let from_date = from.and_then(date::parse_date);
     let to_date = to.and_then(date::parse_date);
-    let docs = parse_org_files(&files);
+    let docs = match super::load_docs(paths) {
+        Ok(docs) => docs,
+        Err(code) => return code,
+    };
 
     if jscal_mode {
         let json = export::jscal::export_jscal(&docs, from_date, to_date, tags);
@@ -130,13 +128,16 @@ fn execute_calendar_export(
 }
 
 /// Loads all workspace [`OrgDocument`]s needed to resolve cross-node `[[id:...]]` links.
-fn load_markdown_workspace_docs(files: &[PathBuf], explicit_ws: Option<&Path>) -> Vec<OrgDocument> {
+fn load_markdown_workspace_docs(
+    files: &[PathBuf],
+    explicit_ws: Option<&Path>,
+) -> Result<Vec<OrgDocument>, String> {
     let norm_files: Vec<PathBuf> = files.iter().map(|p| normalize_workspace_path(p)).collect();
     let anchor = common_base_directory(&norm_files);
     let ws_root = discover_workspace_root(explicit_ws, &anchor);
     let mut all_paths: BTreeSet<PathBuf> = norm_files.into_iter().collect();
     if ws_root.exists() {
-        for p in collect_org_files(&[ws_root]) {
+        for p in try_collect_org_files(&[ws_root])? {
             all_paths.insert(normalize_workspace_path(&p));
         }
     }
@@ -223,13 +224,14 @@ fn execute_markdown_export(
     workspace: Option<&Path>,
     expand_includes_flag: bool,
 ) -> i32 {
-    let files = collect_org_files(paths);
-    if files.is_empty() {
-        eprintln!("org: no .org files found");
-        return EXIT_ERROR;
-    }
-
-    let ws_docs = load_markdown_workspace_docs(&files, workspace);
+    let files = match super::input_files(paths) {
+        Ok(files) => files,
+        Err(code) => return code,
+    };
+    let ws_docs = match load_markdown_workspace_docs(&files, workspace) {
+        Ok(docs) => docs,
+        Err(err) => return super::report_error(err),
+    };
     let mut rendered = Vec::with_capacity(files.len());
     for file in &files {
         let raw_source = match SourceFile::from_path(file) {

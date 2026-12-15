@@ -11,7 +11,7 @@ use std::path::{Path, PathBuf};
 
 use org_tools_core::document::OrgDocument;
 use org_tools_core::edna::{explain_blocked, BlockedExplanation, ExplainNode};
-use org_tools_core::files::{canonicalize_clean, collect_org_files};
+use org_tools_core::files::{canonicalize_clean, try_collect_org_files};
 use org_tools_core::locator::{resolve_in_document, OrgLocator};
 
 use crate::commands::parse_org_files;
@@ -26,9 +26,7 @@ pub fn load_workspace_docs(workspace: &Path) -> Result<Vec<OrgDocument>, String>
             workspace.display()
         ));
     }
-    Ok(parse_org_files(&collect_org_files(&[
-        workspace.to_path_buf()
-    ])))
+    parse_org_files(&try_collect_org_files(&[workspace.to_path_buf()])?)
 }
 
 /// Finds the index of the document at `file`, trying `file` as given and under `workspace`.

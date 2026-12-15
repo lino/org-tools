@@ -98,7 +98,7 @@ pub(crate) struct SetTagsArgs {
 /// Writes an updated single-file property/tag buffer (unless `dry_run`) and records `MutationDetail`.
 fn record_single_entry_change(
     mutation: &mut MutationResult,
-    file: &std::path::Path,
+    source: &org_tools_core::source::SourceFile,
     changed: bool,
     content: &str,
     line: usize,
@@ -108,11 +108,9 @@ fn record_single_entry_change(
     if !changed {
         return Ok(());
     }
+    let file = &source.path;
     if !mutation.dry_run {
-        org_tools_core::files::write_file_atomic(file, content).map_err(|e| {
-            eprintln!("org: error writing {}: {e}", file.display());
-            EXIT_ERROR
-        })?;
+        super::changes::commit_edit(source, content).map_err(super::report_error)?;
     }
     mutation.files_modified = 1;
     mutation.entries_affected = 1;
@@ -146,7 +144,7 @@ pub(crate) fn run_set_property(args: SetPropertyArgs) -> i32 {
     let detail = Some(format!("{}={}", args.key.trim(), args.value.trim()));
     if let Err(code) = record_single_entry_change(
         &mut mutation,
-        &resolved.file,
+        &source,
         result.changed,
         &result.content,
         result.line,
@@ -186,7 +184,7 @@ pub(crate) fn run_delete_property(args: DeletePropertyArgs) -> i32 {
     let detail = Some(args.key.trim().to_string());
     if let Err(code) = record_single_entry_change(
         &mut mutation,
-        &resolved.file,
+        &source,
         result.changed,
         &result.content,
         result.line,
@@ -244,7 +242,7 @@ pub(crate) fn run_set_tags(args: SetTagsArgs) -> i32 {
     let detail = Some(format_tags_detail(&parsed_tags));
     if let Err(code) = record_single_entry_change(
         &mut mutation,
-        &resolved.file,
+        &source,
         result.changed,
         &result.content,
         result.line,

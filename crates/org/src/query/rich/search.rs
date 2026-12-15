@@ -339,12 +339,10 @@ pub fn run_search_command(
             (query_str, paths.to_vec())
         };
 
-    let files = org_tools_core::files::collect_org_files(&effective_paths);
-    if files.is_empty() {
-        eprintln!("org: no .org files found");
-        return crate::EXIT_ERROR;
-    }
-    let docs = crate::commands::parse_org_files(&files);
+    let docs = match crate::commands::load_docs(&effective_paths) {
+        Ok(docs) => docs,
+        Err(code) => return code,
+    };
     let doc_refs: Vec<&OrgDocument> = docs.iter().collect();
 
     let scan_dir = effective_paths

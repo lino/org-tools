@@ -9,8 +9,6 @@ use std::path::PathBuf;
 
 use clap::{Args, ValueHint};
 
-use org_tools_core::files::write_file_atomic;
-
 use self::input::build_items;
 use self::item::{build_search_paths, refresh_final_positions, stage_item_checkpointed, to_result};
 use self::model::*;
@@ -85,22 +83,6 @@ pub(crate) struct RoamGtdClarifyArgs {
 
 // region Batch Commit & Entrypoint
 
-/// Writes every staged change atomically, restoring earlier writes when one fails.
-fn commit_changes(stage: &Stage) -> Result<Vec<PathBuf>, String> {
-    let changes = stage.changes();
-    let mut written: Vec<&stage::StagedChange> = Vec::new();
-    for change in &changes {
-        if let Err(e) = write_file_atomic(&change.path, &change.content) {
-            for done in &written {
-                let _ = write_file_atomic(&done.path, &done.original);
-            }
-            return Err(format!("error writing {}: {e}", change.path.display()));
-        }
-        written.push(change);
-    }
-    Ok(changes.into_iter().map(|c| c.path).collect())
-}
-
 /// Stages every item in order, rolling failed items back individually.
 fn stage_all(stage: &mut Stage, ctx: &RunCtx, items: &[ClarifyItem]) -> Vec<ItemResult> {
     items
@@ -119,7 +101,7 @@ fn commit_phase(
     if *status != BatchStatus::Applied {
         return Vec::new();
     }
-    match commit_changes(stage) {
+    match super::changes::commit_changes(&stage.changes()) {
         Ok(paths) => paths,
         Err(message) => {
             *status = BatchStatus::Rejected;

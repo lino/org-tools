@@ -187,7 +187,7 @@ fn execute_confined_refile(
         as_root: ctx.as_root,
         tag_column: resolve_tag_column(None),
     };
-    let (outcome, modified_files) = execute_refile_pass(
+    let (outcome, originals) = execute_refile_pass(
         &source_res.file,
         source_res.entry_index,
         &dest_file,
@@ -195,8 +195,9 @@ fn execute_confined_refile(
         opts,
     )?;
     if !ctx.dry_run {
-        commit_refile_writes(&source_res.file, &dest_file, &outcome)?;
+        commit_refile_writes(&originals, &outcome)?;
     }
+    let modified_files = originals.into_iter().map(|file| file.path).collect();
     Ok((outcome, dest_file, modified_files))
 }
 

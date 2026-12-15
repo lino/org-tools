@@ -9,10 +9,9 @@ use std::path::{Path, PathBuf};
 use clap::{Subcommand, ValueEnum, ValueHint};
 
 use org_tools_core::config::Config;
-use org_tools_core::files::{canonicalize_clean, collect_org_files};
+use org_tools_core::files::{canonicalize_clean, try_collect_org_files};
 use org_tools_core::locator::OrgLocator;
 
-use super::parse_org_files;
 use super::update::{invalidate_warm_workspace_caches, read_stdin_targets};
 use crate::clock::mutate::{
     execute_clock_in_on_files, terminate_active_clock, ClockMutationResult,
@@ -157,11 +156,6 @@ fn run_clock_report(
     group_by: clock::report::GroupBy,
     tags: &[String],
 ) -> i32 {
-    let files = collect_org_files(paths);
-    if files.is_empty() {
-        eprintln!("org: no .org files found");
-        return EXIT_ERROR;
-    }
     let from_date = match parse_date_bound(from, "--from") {
         Ok(d) => d,
         Err(code) => return code,
@@ -171,7 +165,10 @@ fn run_clock_report(
         Err(code) => return code,
     };
 
-    let docs = parse_org_files(&files);
+    let docs = match super::load_docs(paths) {
+        Ok(docs) => docs,
+        Err(code) => return code,
+    };
     let rows = clock::report::build_report(&docs, from_date, to_date, group_by, tags);
     match format {
         ClockOutputFormat::Human => print!("{}", clock::report::render_human(&rows, group_by)),
@@ -186,12 +183,10 @@ fn run_clock_report(
 
 /// Executes `org clock status`.
 fn run_clock_status(paths: &[PathBuf], format: ClockOutputFormat) -> i32 {
-    let files = collect_org_files(paths);
-    if files.is_empty() {
-        eprintln!("org: no .org files found");
-        return EXIT_ERROR;
-    }
-    let docs = parse_org_files(&files);
+    let docs = match super::load_docs(paths) {
+        Ok(docs) => docs,
+        Err(code) => return code,
+    };
     let running = clock::status::find_running_clocks(&docs);
     match format {
         ClockOutputFormat::Human => print!("{}", clock::status::render_human(&running)),
@@ -281,7 +276,7 @@ fn collect_clock_files(
             }
         }
     }
-    let mut files = collect_org_files(&scan_roots);
+    let mut files = try_collect_org_files(&scan_roots)?;
     if let Some(lf) = locator.and_then(locator_file_path).filter(|p| p.exists()) {
         let lc = canonicalize_clean(lf).unwrap_or_else(|_| lf.to_path_buf());
         let has_lc = |list: &[PathBuf]| {
@@ -294,7 +289,7 @@ fn collect_clock_files(
                     .parent()
                     .filter(|p| !p.as_os_str().is_empty())
                     .unwrap_or(lf);
-                files = collect_org_files(&[dir.to_path_buf()]);
+                files = try_collect_org_files(&[dir.to_path_buf()])?;
             }
             if !has_lc(&files) {
                 files.push(lf.to_path_buf());

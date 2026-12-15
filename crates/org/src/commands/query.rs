@@ -12,14 +12,12 @@ use std::path::PathBuf;
 use clap::{Subcommand, ValueEnum, ValueHint};
 
 use org_tools_core::document::OrgDocument;
-use org_tools_core::files::collect_org_files;
 
-use super::parse_org_files;
 use super::query_columns::{run_columns, ColumnsOutputFormat};
 use super::query_dep_health::{run_dep_health, DepHealthArgs};
 use super::query_gtd::{run_inbox, run_next, run_stuck, run_waiting, GtdViewArgs, NextArgs};
 use super::query_why_blocked::{run_blocked_command, run_why_blocked, BlockedArgs, WhyBlockedArgs};
-use crate::{query, EXIT_ERROR, EXIT_ISSUES, EXIT_OK};
+use crate::{query, EXIT_ISSUES, EXIT_OK};
 
 // region CLI Types
 
@@ -244,12 +242,10 @@ fn run_search(
 
 /// Executes `org query deps`.
 fn run_deps(paths: &[PathBuf], format: DepsOutputFormat) -> i32 {
-    let files = collect_org_files(paths);
-    if files.is_empty() {
-        eprintln!("org: no .org files found");
-        return EXIT_ERROR;
-    }
-    let docs = parse_org_files(&files);
+    let docs = match super::load_docs(paths) {
+        Ok(docs) => docs,
+        Err(code) => return code,
+    };
     let doc_refs: Vec<&OrgDocument> = docs.iter().collect();
     let edges = query::deps::extract_edges(&doc_refs);
     if edges.is_empty() {

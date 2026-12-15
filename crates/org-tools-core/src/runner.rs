@@ -1,7 +1,7 @@
 // Copyright (C) 2026 org-tools contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Orchestration pipeline executing [`FormatRule`]s and [`LintRule`]s over [`SourceFile`]s.
+//! Runs formatting and lint rules over Org source files.
 
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
@@ -271,7 +271,11 @@ impl Runner {
         let mut diagnostics = Vec::new();
         let fmt_ctx = FormatContext::new(source, &self.config);
         for rule in &self.format_rules {
-            for fix in rule.format(&fmt_ctx) {
+            for fix in rule
+                .format(&fmt_ctx)
+                .into_iter()
+                .filter(|fix| fmt_ctx.allows(fix))
+            {
                 let (line, column) = source.line_col(fix.span.start);
                 diagnostics.push(Diagnostic {
                     file: source.path.clone(),
@@ -302,7 +306,11 @@ impl Runner {
         let fmt_ctx = FormatContext::new(source, &self.config);
         let mut all_fixes: Vec<Fix> = Vec::new();
         for rule in &self.format_rules {
-            all_fixes.extend(rule.format(&fmt_ctx));
+            all_fixes.extend(
+                rule.format(&fmt_ctx)
+                    .into_iter()
+                    .filter(|fix| fmt_ctx.allows(fix)),
+            );
         }
         all_fixes.sort_by_key(|f| f.span.start);
 
@@ -400,6 +408,32 @@ mod tests {
                 "Duplicate format rule ID: {id} (rule: {})",
                 rule.name()
             );
+        }
+    }
+
+    /// Checks all literal block families against both diagnostic and rewrite paths.
+    #[test]
+    fn literal_formatting_is_inert() {
+        for kind in [
+            "src", "example", "export", "quote", "verse", "center", "comment",
+        ] {
+            let input = format!("#+begin_{kind}\n漢字  \n* Title :tag:\n|A|B|\n#+end_{kind}\n");
+            let source = crate::source::SourceFile::new("literal.org", input.clone());
+            let runner = super::Runner::with_defaults();
+            assert!(runner.check(&source).iter().all(|d| d.fix.is_none()));
+            assert_eq!(runner.format(&source).0, input);
+        }
+    }
+
+    /// Ensures direct callers of each format rule also preserve block contents.
+    #[test]
+    fn individual_rules_protect_literal_content() {
+        let input = "#+begin_example\ntext  \n* Title :tag:\nSCHEDULED:<2026-03-01 Sun>\n:PROPERTIES:\n:K: a\n:LONG: b\n:END:\n| A |B|\n#+end_example\n";
+        let source = SourceFile::new("literal.org", input.to_owned());
+        let runner = Runner::with_defaults();
+        let ctx = FormatContext::new(&source, runner.config());
+        for rule in &runner.format_rules {
+            assert!(rule.format(&ctx).is_empty(), "{}", rule.id());
         }
     }
 }

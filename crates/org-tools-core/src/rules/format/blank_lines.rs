@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 use crate::diagnostic::{Fix, Span};
-use crate::rules::format::regions::{is_protected, protected_regions};
 use crate::rules::{FormatContext, FormatRule};
 
 /// Collapses consecutive blank lines to at most one.
@@ -30,7 +29,6 @@ impl FormatRule for BlankLines {
 
     fn format(&self, ctx: &FormatContext) -> Vec<Fix> {
         let content = &ctx.source.content;
-        let regions = protected_regions(content);
         let mut fixes = Vec::new();
         let mut consecutive_blanks = 0;
         let mut removal_start: Option<usize> = None;
@@ -39,7 +37,7 @@ impl FormatRule for BlankLines {
         for (i, line) in content.split('\n').enumerate() {
             let raw_line = line.strip_suffix('\r').unwrap_or(line);
             let is_blank = raw_line.trim().is_empty();
-            let protected = is_protected(i, &regions);
+            let protected = ctx.is_protected(i);
 
             if is_blank && !protected {
                 consecutive_blanks += 1;

@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 use crate::diagnostic::{Fix, Span};
-use crate::rules::format::regions::{is_protected, protected_regions};
 use crate::rules::list::{parse_list_item, ListMarker};
 use crate::rules::{FormatContext, FormatRule};
 
@@ -36,14 +35,13 @@ impl FormatRule for ListFormat {
 
     fn format(&self, ctx: &FormatContext) -> Vec<Fix> {
         let content = &ctx.source.content;
-        let regions = protected_regions(content);
         let mut fixes = Vec::new();
         let mut offset = 0;
 
         for (i, line) in content.split('\n').enumerate() {
             let raw = line.strip_suffix('\r').unwrap_or(line);
 
-            if is_protected(i, &regions) {
+            if ctx.is_protected(i) {
                 offset += line.len() + 1;
                 continue;
             }

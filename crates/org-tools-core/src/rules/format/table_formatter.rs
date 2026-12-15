@@ -61,7 +61,7 @@ impl FormatRule for TableFormatter {
         } else {
             "\n"
         };
-        let tables = find_tables(content);
+        let tables = find_tables(ctx);
         let mut fixes = Vec::new();
 
         for table in tables {
@@ -79,14 +79,15 @@ impl FormatRule for TableFormatter {
 }
 
 /// Find all table regions in the source text.
-fn find_tables(content: &str) -> Vec<Table> {
+fn find_tables(ctx: &FormatContext) -> Vec<Table> {
+    let content = &ctx.source.content;
     let mut tables = Vec::new();
     let lines: Vec<&str> = content.split('\n').collect();
     let mut i = 0;
 
     while i < lines.len() {
         let raw = lines[i].strip_suffix('\r').unwrap_or(lines[i]);
-        if raw.trim_start().starts_with('|') {
+        if !ctx.is_protected(i) && raw.trim_start().starts_with('|') {
             let table_start_line = i;
             let mut table_lines = Vec::new();
 
@@ -100,13 +101,12 @@ fn find_tables(content: &str) -> Vec<Table> {
                 }
             }
 
-            let start: usize = lines[..table_start_line].iter().map(|l| l.len() + 1).sum();
-            let start = start.min(content.len());
-            let end: usize = lines[..table_start_line + table_lines.len()]
-                .iter()
-                .map(|l| l.len() + 1)
-                .sum();
-            let end = end.min(content.len());
+            let start = ctx.source.line_start(table_start_line);
+            let end = if i < lines.len() {
+                ctx.source.line_start(i)
+            } else {
+                content.len()
+            };
 
             let rows = parse_table_rows(&table_lines);
             tables.push(Table { start, end, rows });

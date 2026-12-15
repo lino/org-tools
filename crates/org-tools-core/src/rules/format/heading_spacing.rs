@@ -52,7 +52,7 @@ impl FormatRule for HeadingSpacing {
         for (i, &line) in lines.iter().enumerate() {
             let raw_line = line.strip_suffix('\r').unwrap_or(line);
 
-            if is_heading(raw_line) && i > 0 {
+            if i > 0 && !ctx.is_protected(i) && is_heading(raw_line) {
                 // Count blank lines immediately before this heading.
                 let mut blank_count = 0;
                 let mut j = i - 1;

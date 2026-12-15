@@ -82,7 +82,11 @@ impl FormatRule for TagAlignment {
         let mut fixes = Vec::new();
         let mut offset = 0;
 
-        for line in ctx.source.content.split('\n') {
+        for (index, line) in ctx.source.content.split('\n').enumerate() {
+            if ctx.is_protected(index) {
+                offset += line.len() + 1;
+                continue;
+            }
             let raw = line.strip_suffix('\r').unwrap_or(line);
             if let Some(parts) = parse_heading_with_keywords(raw, &kw_refs) {
                 if let Some(fix) = align_heading_tags(&parts, raw, offset) {

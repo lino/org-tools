@@ -40,7 +40,11 @@ impl FormatRule for TimestampSpacing {
         let mut fixes = Vec::new();
         let mut offset = 0;
 
-        for line in content.split('\n') {
+        for (index, line) in content.split('\n').enumerate() {
+            if ctx.is_protected(index) {
+                offset += line.len() + 1;
+                continue;
+            }
             let raw = line.strip_suffix('\r').unwrap_or(line);
             let trimmed = raw.trim();
 

@@ -1,51 +1,49 @@
 // Copyright (C) 2026 org-tools contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-/// Identifies protected regions in org source where formatting rules must not modify content.
-///
-/// Protected regions include `#+BEGIN_SRC`, `#+BEGIN_EXAMPLE`, `#+BEGIN_EXPORT`,
-/// `#+BEGIN_QUOTE`, `#+BEGIN_VERSE`, `#+BEGIN_CENTER`, and `#+BEGIN_COMMENT` blocks.
-///
-/// Returns a sorted list of (start_line, end_line) pairs (0-based, inclusive).
+//! Shared literal block detection for parsing, formatting and mutations.
+
+/// Lists block types whose contents must be preserved verbatim.
+const LITERAL_BLOCKS: &[&str] = &[
+    "src", "example", "export", "quote", "verse", "center", "comment",
+];
+
+/// Identifies inclusive zero-based literal ranges, including unfinished blocks through EOF.
 pub fn protected_regions(content: &str) -> Vec<(usize, usize)> {
     let mut regions = Vec::new();
-    let mut block_start: Option<usize> = None;
-
+    let mut open: Option<(usize, &str)> = None;
+    let mut last = 0;
     for (i, line) in content.split('\n').enumerate() {
-        let trimmed = line.trim_start();
-        if block_start.is_some() {
-            if trimmed.starts_with("#+END_") || trimmed.starts_with("#+end_") {
-                if let Some(start) = block_start.take() {
-                    regions.push((start, i));
-                }
+        last = i;
+        let marker = line.trim();
+        let Some((prefix, rest)) = marker.split_once('_') else {
+            continue;
+        };
+        if let Some((start, kind)) = open {
+            if prefix.eq_ignore_ascii_case("#+end") && rest.eq_ignore_ascii_case(kind) {
+                regions.push((start, i));
+                open = None;
             }
-        } else if trimmed.starts_with("#+BEGIN_SRC")
-            || trimmed.starts_with("#+begin_src")
-            || trimmed.starts_with("#+BEGIN_EXAMPLE")
-            || trimmed.starts_with("#+begin_example")
-            || trimmed.starts_with("#+BEGIN_EXPORT")
-            || trimmed.starts_with("#+begin_export")
-            || trimmed.starts_with("#+BEGIN_QUOTE")
-            || trimmed.starts_with("#+begin_quote")
-            || trimmed.starts_with("#+BEGIN_VERSE")
-            || trimmed.starts_with("#+begin_verse")
-            || trimmed.starts_with("#+BEGIN_CENTER")
-            || trimmed.starts_with("#+begin_center")
-            || trimmed.starts_with("#+BEGIN_COMMENT")
-            || trimmed.starts_with("#+begin_comment")
-        {
-            block_start = Some(i);
+        } else if prefix.eq_ignore_ascii_case("#+begin") {
+            let name = rest.split_whitespace().next().unwrap_or_default();
+            if LITERAL_BLOCKS
+                .iter()
+                .any(|kind| kind.eq_ignore_ascii_case(name))
+            {
+                open = Some((i, name));
+            }
         }
     }
-
+    if let Some((start, _)) = open {
+        regions.push((start, last));
+    }
     regions
 }
 
-/// Returns true if the given line (0-based) is inside a protected region.
+/// Checks a line against the ordered ranges returned by the scanner.
 pub fn is_protected(line: usize, regions: &[(usize, usize)]) -> bool {
-    regions
-        .iter()
-        .any(|&(start, end)| line >= start && line <= end)
+    let next = regions.partition_point(|&(_, end)| end < line);
+    regions.get(next).is_some_and(|&(start, _)| start <= line)
 }
 
 #[cfg(test)]
@@ -83,5 +81,12 @@ mod tests {
         let content = "just\nplain\ntext";
         let regions = protected_regions(content);
         assert!(regions.is_empty());
+    }
+
+    /// Requires exact case-insensitive block names and protects unterminated bodies through EOF.
+    #[test]
+    fn exact_matching_and_eof() {
+        let text = "#+begin_srcx\n#+BeGiN_SrC rust\n#+end_example\nx\n#+end_SRC\n#+begin_verse\nx";
+        assert_eq!(protected_regions(text), vec![(1, 4), (5, 6)]);
     }
 }

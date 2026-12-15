@@ -45,12 +45,12 @@ impl FormatRule for PropertyDrawerAlign {
 
         while i < lines.len() {
             let raw = lines[i].strip_suffix('\r').unwrap_or(lines[i]);
-            if raw.trim() == ":PROPERTIES:" {
+            if !ctx.is_protected(i) && raw.trim() == ":PROPERTIES:" {
                 let mut props: Vec<(usize, String, String)> = Vec::new(); // (line_idx, key, value)
                 let mut j = i + 1;
                 let mut found_end = false;
 
-                while j < lines.len() {
+                while j < lines.len() && !ctx.is_protected(j) {
                     let pline = lines[j].strip_suffix('\r').unwrap_or(lines[j]);
                     if pline.trim() == ":END:" {
                         found_end = true;

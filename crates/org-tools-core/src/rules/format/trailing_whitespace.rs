@@ -4,12 +4,9 @@
 use crate::diagnostic::{Fix, Span};
 use crate::rules::{FormatContext, FormatRule};
 
-/// Removes trailing whitespace (spaces and tabs) from all lines.
+/// Removes trailing whitespace outside literal blocks.
 ///
-/// Trailing whitespace is universally undesirable in text files and not
-/// meaningful in org-mode syntax. This rule strips it from every line,
-/// including lines inside protected regions (trailing whitespace is never
-/// significant content).
+/// See the Org syntax specification for [greater blocks](https://orgmode.org/worg/org-syntax.html#Greater_Blocks).
 ///
 /// Rule ID: `F001`
 pub struct TrailingWhitespace;
@@ -24,7 +21,7 @@ impl FormatRule for TrailingWhitespace {
     }
 
     fn description(&self) -> &'static str {
-        "Remove trailing whitespace from all lines"
+        "Remove trailing whitespace outside literal blocks"
     }
 
     fn format(&self, ctx: &FormatContext) -> Vec<Fix> {
@@ -32,11 +29,11 @@ impl FormatRule for TrailingWhitespace {
         let content = &ctx.source.content;
         let mut offset = 0;
 
-        for line in content.split('\n') {
+        for (index, line) in content.split('\n').enumerate() {
             let raw_line = line.strip_suffix('\r').unwrap_or(line);
             let trimmed = raw_line.trim_end();
 
-            if trimmed.len() < raw_line.len() {
+            if trimmed.len() < raw_line.len() && !ctx.is_protected(index) {
                 let trail_start = offset + trimmed.len();
                 let trail_end = offset + raw_line.len();
                 fixes.push(Fix::new(Span::new(trail_start, trail_end), String::new()));

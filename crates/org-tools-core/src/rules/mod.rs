@@ -25,12 +25,37 @@ pub struct FormatContext<'a> {
     pub source: &'a SourceFile,
     /// Active configuration for this run.
     pub config: &'a Config,
+    /// Ordered inclusive line ranges of literal blocks.
+    protected: Vec<(usize, usize)>,
 }
 
 impl<'a> FormatContext<'a> {
     /// Creates a new format context.
     pub fn new(source: &'a SourceFile, config: &'a Config) -> Self {
-        Self { source, config }
+        Self {
+            source,
+            config,
+            protected: format::regions::protected_regions(&source.content),
+        }
+    }
+
+    /// Rejects fixes that touch any part of a protected block, including insertions.
+    pub(crate) fn allows(&self, fix: &Fix) -> bool {
+        if self.protected.is_empty() {
+            return true;
+        }
+        let first = self.source.line_col(fix.span.start).0 - 1;
+        let final_byte = fix.span.end.saturating_sub(1).max(fix.span.start);
+        let last = self.source.line_col(final_byte).0 - 1;
+        let next = self.protected.partition_point(|&(_, end)| end < first);
+        self.protected
+            .get(next)
+            .is_none_or(|&(start, _)| last < start)
+    }
+
+    /// Reports whether a line falls within a literal region.
+    pub(crate) fn is_protected(&self, line: usize) -> bool {
+        format::regions::is_protected(line, &self.protected)
     }
 }
 

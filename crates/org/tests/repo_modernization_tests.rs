@@ -173,10 +173,14 @@ fn ci_and_pre_commit_enforce_all_targets_clippy_and_org_fmt_check() {
         .split_once("jdx/mise-action@")
         .expect("CI must load the repository toolchain before verification");
     assert!(
-        after_mise
-            .contains(r#"rustup component add --toolchain "$(mise current rust)" rustfmt clippy"#),
+        after_mise.contains(r#"version="$(mise current rust)""#)
+            && after_mise.contains(r#"rustup component add --toolchain "$version" rustfmt clippy"#),
         "CI must install Rustfmt and Clippy for the pinned Rust toolchain before verification"
     );
+    let (_, matrix) = ci_yml.split_once("  cross-platform:").unwrap();
+    assert!(matrix.contains("RUSTUP_TOOLCHAIN: ${{ needs.validate.outputs.rust_version }}"));
+    assert!(matrix.contains(r#"rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal"#));
+    assert!(!matrix.contains("jdx/mise-action@"));
     let pre_commit = read_repo_file(".pre-commit-config.yaml");
     assert_no_hardcoded_user_paths(".pre-commit-config.yaml", &pre_commit);
     assert!(

@@ -21,11 +21,17 @@ jobs:
   validate:
     name: Verify workspace
     runs-on: ubuntu-latest
+    outputs:
+      rust_version: ${{ steps.rust.outputs.version }}
     steps:
       - uses: actions/checkout@v4
       - uses: jdx/mise-action@v2
       - name: Install Rustfmt and Clippy for the pinned toolchain
-        run: rustup component add --toolchain "$(mise current rust)" rustfmt clippy
+        id: rust
+        run: |
+          version="$(mise current rust)"
+          rustup component add --toolchain "$version" rustfmt clippy
+          echo "version=$version" >> "$GITHUB_OUTPUT"
       - uses: Swatinem/rust-cache@v2
       - name: Run local verification gates
         run: mise run verify
@@ -57,6 +63,8 @@ jobs:
     name: Build (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     needs: validate
+    env:
+      RUSTUP_TOOLCHAIN: ${{ needs.validate.outputs.rust_version }}
     strategy:
       fail-fast: false
       matrix:
@@ -64,7 +72,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: jdx/mise-action@v2
+      - name: Install the verified Rust toolchain
+        shell: bash
+        run: rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal
 
       - uses: Swatinem/rust-cache@v2
 
@@ -72,7 +82,7 @@ jobs:
         run: cargo build --release
 
       - name: Run tests
-        run: mise run test
+        run: cargo test
 
       - name: Run release cache SLO tests
         run: cargo test --release --test cache_tests -- --test-threads=1
